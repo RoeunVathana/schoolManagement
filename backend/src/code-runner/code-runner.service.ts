@@ -115,7 +115,9 @@ export class CodeRunnerService {
       if (String(this.config.get<string>('NODE_ENV')).toLowerCase() === 'production' && url.protocol !== 'https:') {
         return { configured: false, provider: null };
       }
-      return { configured: true, provider: url.hostname, protocol: provider };
+      // Do not disclose the configured runner hostname to unauthenticated
+      // clients; the frontend only needs to know whether execution is ready.
+      return { configured: true, provider };
     } catch {
       return { configured: false, provider: null };
     }

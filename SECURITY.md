@@ -15,6 +15,7 @@ Set these Railway backend variables before deploying:
 - `RATE_LIMIT_PER_MINUTE=240`
 - `AUTH_RATE_LIMIT=30`
 - `CONTACT_RATE_LIMIT=12` to limit anonymous contact-form submissions per IP
+- `AI_RATE_LIMIT_PER_MINUTE=20` to limit anonymous AI support and speech generation per IP
 - `HEALTH_DETAILS=false` in production so the public health endpoint does not expose cache, media, or SMTP diagnostics
 - `SECURITY_BLOCK_MINUTES=30`, `SECURITY_STRIKE_THRESHOLD=8`, and `SECURITY_STRIKE_WINDOW_MS=600000` to block suspicious IPs and alert the configured Telegram chat
 - `DATABASE_MIGRATION_MODE=migrate` after the existing database has a Prisma migration history
@@ -33,9 +34,10 @@ Never commit `.env` files, passwords, card details, Firebase private keys, or JW
 - Content Security Policy, HSTS in production, safe static-media headers, and a production-only trusted proxy
 - Strict allow-listed CORS with browser credentials disabled
 - General request throttling and stricter authentication throttling
-- Automatic in-memory IP blocking for common scanner, path-traversal, and injection signatures, plus repeated authentication/rate-limit failures
+- Automatic IP blocking for common scanner, path-traversal, and injection signatures, plus repeated authentication/rate-limit failures; Redis shares active blocks across API replicas when configured
 - Security block alerts sent to the configured Telegram notification chat without including passwords, tokens, cookies, or request bodies
 - Whitelisted and forbidden unknown request fields
+- Server-side upload signature checks reject files whose bytes do not match the allowed extension (including images, video, PDF and office archives)
 - JSON and URL-encoded request bodies capped at 1 MB
 - Hidden Express fingerprint and protected static-file defaults
 - Production error responses no longer expose internal exception details
@@ -50,6 +52,7 @@ Never commit `.env` files, passwords, card details, Firebase private keys, or JW
 - Public HTTP caching is limited to catalog/community GET responses; auth, payment, and checkout responses remain `no-store`
 - Frontend production builds send a Content-Security-Policy and cross-domain policy headers
 - Database seed passwords must be supplied through `SEED_ADMIN_PASSWORD`, `SEED_TEACHER_PASSWORD`, and `SEED_STUDENT_PASSWORD`; no demo passwords are embedded in the seed script
+- Code execution requires an authenticated active account and is rate limited before requests reach the external sandbox
 
 Keep Railway, PostgreSQL, Firebase Storage, and the domain provider protected with separate accounts and 2FA. HTTPS/SSL must remain enabled at the hosting layer.
 

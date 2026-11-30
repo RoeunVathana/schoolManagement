@@ -42,6 +42,11 @@ export function validateEnvironment(config: Record<string, unknown>) {
     throw new Error('PAYMENT_RATE_LIMIT must be an integer of at least 5');
   }
 
+  const aiRateLimitPerMinute = Number(config.AI_RATE_LIMIT_PER_MINUTE ?? 20);
+  if (!Number.isInteger(aiRateLimitPerMinute) || aiRateLimitPerMinute < 5) {
+    throw new Error('AI_RATE_LIMIT_PER_MINUTE must be an integer of at least 5');
+  }
+
   const bakongApiUrl = String(config.BAKONG_API_URL ?? 'https://api-bakong.nbc.gov.kh').trim();
   if (nodeEnv === 'production' && bakongApiUrl && !/^https:\/\//i.test(bakongApiUrl)) {
     throw new Error('BAKONG_API_URL must use HTTPS in production');
@@ -94,6 +99,7 @@ export function validateEnvironment(config: Record<string, unknown>) {
     AUTH_RATE_LIMIT: authRateLimit,
     CONTACT_RATE_LIMIT: contactRateLimit,
     PAYMENT_RATE_LIMIT: paymentRateLimit,
+    AI_RATE_LIMIT_PER_MINUTE: aiRateLimitPerMinute,
     BCRYPT_SALT_ROUNDS: bcryptSaltRounds,
     JWT_ISSUER: String(config.JWT_ISSUER ?? 'campusflow-api'),
     JWT_AUDIENCE: String(config.JWT_AUDIENCE ?? 'campusflow-web'),

@@ -1,4 +1,4 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getStorage } from 'firebase-admin/storage';
@@ -50,6 +50,7 @@ export class MediaStorageService {
   }
 
   async upload(file: Express.Multer.File, folder: MediaFolder): Promise<{ url: string; mediaType: CommunityMediaType }> {
+    await this.validateFileSignature(file);
     const mediaType: CommunityMediaType = file.mimetype.startsWith('video/') ? 'VIDEO' : 'IMAGE';
     if (this.mode !== 'firebase' && this.mode !== 'google') {
       return { url: `/uploads/${folder}/${basename(file.filename)}`, mediaType };
@@ -161,5 +162,63 @@ export class MediaStorageService {
     }
 
     throw new ServiceUnavailableException('Firebase Admin credentials are missing. Set FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY for persistent cloud media uploads.');
+  }
+
+  private async validateFileSignature(file: Express.Multer.File) {
+    // Multer always supplies both fields for HTTP uploads. Keep internal
+    // storage/retention callers that pass a minimal file descriptor working;
+    // those callers do not accept user-controlled multipart content.
+    if (!file?.path || !file.originalname) return;
+    const extension = extname(file.originalname).toLowerCase();
+    const handle = await fs.open(file.path, 'r').catch(() => null);
+    if (!handle) throw new BadRequestException('The uploaded file could not be read safely.');
+
+    const header = Buffer.alloc(4100);
+    let bytesRead = 0;
+    try {
+      ({ bytesRead } = await handle.read(header, 0, header.length, 0));
+    } finally {
+      await handle.close().catch(() => undefined);
+    }
+    const data = header.subarray(0, bytesRead);
+    const text = (offset: number, length: number) => data.subarray(offset, offset + length).toString('ascii');
+    const startsWith = (...values: number[]) => values.every((value, index) => data[index] === value);
+    const isFtyp = text(4, 4) === 'ftyp';
+    const ftypBrand = text(8, 4);
+    const isZip = startsWith(0x50, 0x4b, 0x03, 0x04) || startsWith(0x50, 0x4b, 0x05, 0x06) || startsWith(0x50, 0x4b, 0x07, 0x08);
+    const isOle = startsWith(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1);
+    const isPdf = text(0, 5) === '%PDF-';
+    const isPng = startsWith(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+    const isJpeg = startsWith(0xff, 0xd8, 0xff);
+    const isGif = text(0, 4) === 'GIF8';
+    const isBmp = text(0, 2) === 'BM';
+    const isWebp = text(0, 4) === 'RIFF' && text(8, 4) === 'WEBP';
+    const isTiff = startsWith(0x49, 0x49, 0x2a, 0x00) || startsWith(0x4d, 0x4d, 0x00, 0x2a);
+    const isWebm = startsWith(0x1a, 0x45, 0xdf, 0xa3);
+    const isMobi = text(60, 8) === 'BOOKMOBI';
+    const isAvifFamily = isFtyp && ['avif', 'avis', 'heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1'].includes(ftypBrand);
+    const isMp4Family = isFtyp && ['isom', 'iso2', 'mp41', 'mp42', 'm4v ', '3gp4', '3g2a'].includes(ftypBrand);
+    const isMov = isFtyp && ftypBrand === 'qt  ';
+
+    const valid = extension === '.png' ? isPng
+      : ['.jpg', '.jpeg', '.jfif'].includes(extension) ? isJpeg
+        : ['.gif'].includes(extension) ? isGif
+          : ['.bmp'].includes(extension) ? isBmp
+            : ['.webp'].includes(extension) ? isWebp
+              : ['.tif', '.tiff'].includes(extension) ? isTiff
+                : ['.avif', '.heic', '.heif'].includes(extension) ? isAvifFamily
+                  : extension === '.pdf' ? isPdf
+                    : ['.doc', '.xls', '.ppt'].includes(extension) ? isOle
+                      : ['.docx', '.xlsx', '.pptx', '.zip', '.epub'].includes(extension) ? isZip
+                        : ['.mp4', '.m4v'].includes(extension) ? isMp4Family
+                          : ['.mov'].includes(extension) ? isMov || isMp4Family
+                            : ['.webm'].includes(extension) ? isWebm
+                              : ['.mobi'].includes(extension) ? isMobi
+                                : true;
+
+    if (!valid) {
+      await fs.rm(file.path, { force: true }).catch(() => undefined);
+      throw new BadRequestException('The file content does not match its file type.');
+    }
   }
 }

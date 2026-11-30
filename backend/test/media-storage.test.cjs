@@ -106,6 +106,19 @@ test('all upload types are readable after server restart on the same volume', as
   } finally { await instance.close(); }
 });
 
+test('upload rejects a file whose bytes do not match its image extension', async (t) => {
+  const directory = await temporaryVolume(t);
+  const path = join(directory, 'fake.png');
+  await fs.writeFile(path, '<script>alert(1)</script>');
+  const storage = new MediaStorageService(new ConfigService({ MEDIA_STORAGE: 'local' }));
+
+  await assert.rejects(
+    storage.upload({ path, originalname: 'fake.png', filename: 'fake.png', mimetype: 'image/png' }, 'profiles'),
+    (error) => error?.getStatus?.() === 400,
+  );
+  await assert.rejects(fs.access(path));
+});
+
 test('a Firebase Auth app without credentials cannot silently become the Storage app', async (t) => {
   const app = initializeApp({ projectId: 'auth-only-test' });
   t.after(() => deleteApp(app));

@@ -64,8 +64,8 @@ async function bootstrap() {
     next();
   });
   const security = app.get(SecurityService);
-  app.use((request: Request & { requestId?: string }, response: Response, next: NextFunction) => {
-    const blocked = security.isBlocked(security.clientIp(request));
+  app.use(async (request: Request & { requestId?: string }, response: Response, next: NextFunction) => {
+    const blocked = await security.isBlocked(security.clientIp(request));
     if (blocked) return security.writeBlockedResponse(request, response);
 
     const threat = security.inspectRequest(request);
@@ -165,6 +165,13 @@ async function bootstrap() {
     legacyHeaders: false,
     message: { success: false, message: 'Too many code runs. Please wait a moment before trying again.' },
   });
+  const aiSupportLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: getPositiveLimit(config, 'AI_RATE_LIMIT_PER_MINUTE', 20),
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { success: false, message: 'Too many AI support requests. Please wait a moment before trying again.' },
+  });
   const paymentLimiter = rateLimit({
     windowMs: 60 * 1000,
     limit: getPositiveLimit(config, 'PAYMENT_RATE_LIMIT', 30),
@@ -184,6 +191,7 @@ async function bootstrap() {
   app.use(generalLimiter);
   app.use('/contact', contactLimiter);
   app.use('/code/run', codeRunLimiter);
+  app.use('/api/community-support', aiSupportLimiter);
   app.use('/payments', paymentLimiter);
   app.use('/storefront/courses', checkoutLimiter);
   app.use(
