@@ -11,6 +11,7 @@ import TeacherAttendancePanel from '../../components/TeacherAttendancePanel';
 
 const emptyForm = { courseId: '', studentId: '', attendanceDate: new Date().toISOString().slice(0, 10), status: 'PRESENT', note: '' };
 const statuses = ['PRESENT', 'ABSENT', 'LATE', 'EXCUSED'];
+const statusKey = { PRESENT: 'present', ABSENT: 'absent', LATE: 'late', EXCUSED: 'excused' };
 
 export default function Attendance() {
   const { user } = useAuth();
@@ -142,7 +143,7 @@ export default function Attendance() {
     { key: 'course', label: t('course'), render: (row) => row.course?.courseName || '-' },
     { key: 'student', label: t('student'), render: (row) => row.student?.user?.fullName || '-' },
     { key: 'attendanceDate', label: t('date'), render: (row) => new Date(row.attendanceDate).toLocaleDateString() },
-    { key: 'status', label: t('status'), render: (row) => <span className="badge bg-mint text-emerald-800">{row.status}</span> },
+    { key: 'status', label: t('status'), render: (row) => <span className="badge bg-mint text-emerald-800">{t(statusKey[row.status] || row.status)}</span> },
     { key: 'note', label: t('noteOptional'), render: (row) => row.note || '-' },
     { key: 'actions', label: t('actions'), render: (row) => <div className="flex gap-2"><button disabled={!user?.canEdit} onClick={() => openEdit(row)} className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600 disabled:opacity-40">{t('edit')}</button><button disabled={!user?.canDelete} onClick={() => remove(row)} className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 disabled:opacity-40">{t('delete')}</button></div> },
   ];
@@ -161,7 +162,7 @@ export default function Attendance() {
             {students.map((student) => <option key={student.id} value={student.id}>{student.studentCode} - {student.user?.fullName}</option>)}
           </select>
           <input required type="date" value={form.attendanceDate} className="input" onChange={(event) => setForm({ ...form, attendanceDate: event.target.value })} />
-          <select value={form.status} className="input" onChange={(event) => setForm({ ...form, status: event.target.value })}>{statuses.map((status) => <option key={status}>{status}</option>)}</select>
+          <select value={form.status} className="input" onChange={(event) => setForm({ ...form, status: event.target.value })}>{statuses.map((status) => <option key={status} value={status}>{t(statusKey[status])}</option>)}</select>
           <input value={form.note} className="input sm:col-span-2" placeholder={t('noteOptional')} onChange={(event) => setForm({ ...form, note: event.target.value })} />
           {!editing && form.courseId && <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 sm:col-span-2 dark:border-amber-900/50 dark:bg-amber-950/20">
             <div className="flex items-center justify-between gap-3">
