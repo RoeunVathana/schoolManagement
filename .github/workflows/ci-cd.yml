@@ -80,6 +80,9 @@ jobs:
       - name: Run storage safety tests
         run: npm run test:storage
 
+      - name: Run security throttling tests
+        run: npm run test:security
+
   production-image:
     name: Build production image
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'

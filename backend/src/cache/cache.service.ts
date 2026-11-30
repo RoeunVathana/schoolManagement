@@ -95,6 +95,18 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  async delete(key: string) {
+    this.localCache.delete(key);
+    if (!this.isReady()) return true;
+    try {
+      await this.client!.del(key);
+      return true;
+    } catch (error) {
+      this.logUnavailable(error);
+      return false;
+    }
+  }
+
   async remember<T>(key: string, ttlSeconds: number, loader: () => Promise<T>) {
     const cached = await this.get<T>(key);
     if (cached !== null) return cached;

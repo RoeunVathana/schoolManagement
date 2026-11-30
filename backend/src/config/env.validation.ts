@@ -47,6 +47,16 @@ export function validateEnvironment(config: Record<string, unknown>) {
     throw new Error('AI_RATE_LIMIT_PER_MINUTE must be an integer of at least 5');
   }
 
+  const loginFailureThreshold = Number(config.LOGIN_FAILURE_THRESHOLD ?? 5);
+  if (!Number.isInteger(loginFailureThreshold) || loginFailureThreshold < 1 || loginFailureThreshold > 20) {
+    throw new Error('LOGIN_FAILURE_THRESHOLD must be an integer between 1 and 20');
+  }
+
+  const loginFailureDelaySeconds = Number(config.LOGIN_FAILURE_DELAY_SECONDS ?? 10);
+  if (!Number.isInteger(loginFailureDelaySeconds) || loginFailureDelaySeconds < 1 || loginFailureDelaySeconds > 300) {
+    throw new Error('LOGIN_FAILURE_DELAY_SECONDS must be an integer between 1 and 300');
+  }
+
   const bakongApiUrl = String(config.BAKONG_API_URL ?? 'https://api-bakong.nbc.gov.kh').trim();
   if (nodeEnv === 'production' && bakongApiUrl && !/^https:\/\//i.test(bakongApiUrl)) {
     throw new Error('BAKONG_API_URL must use HTTPS in production');
@@ -100,6 +110,8 @@ export function validateEnvironment(config: Record<string, unknown>) {
     CONTACT_RATE_LIMIT: contactRateLimit,
     PAYMENT_RATE_LIMIT: paymentRateLimit,
     AI_RATE_LIMIT_PER_MINUTE: aiRateLimitPerMinute,
+    LOGIN_FAILURE_THRESHOLD: loginFailureThreshold,
+    LOGIN_FAILURE_DELAY_SECONDS: loginFailureDelaySeconds,
     BCRYPT_SALT_ROUNDS: bcryptSaltRounds,
     JWT_ISSUER: String(config.JWT_ISSUER ?? 'campusflow-api'),
     JWT_AUDIENCE: String(config.JWT_AUDIENCE ?? 'campusflow-web'),

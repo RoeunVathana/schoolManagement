@@ -16,6 +16,7 @@ Set these Railway backend variables before deploying:
 - `AUTH_RATE_LIMIT=30`
 - `CONTACT_RATE_LIMIT=12` to limit anonymous contact-form submissions per IP
 - `AI_RATE_LIMIT_PER_MINUTE=20` to limit anonymous AI support and speech generation per IP
+- `LOGIN_FAILURE_THRESHOLD=5` and `LOGIN_FAILURE_DELAY_SECONDS=10` to add a progressive login delay after five failed attempts
 - `HEALTH_DETAILS=false` in production so the public health endpoint does not expose cache, media, or SMTP diagnostics
 - `SECURITY_BLOCK_MINUTES=30`, `SECURITY_STRIKE_THRESHOLD=8`, and `SECURITY_STRIKE_WINDOW_MS=600000` to block suspicious IPs and alert the configured Telegram chat
 - `DATABASE_MIGRATION_MODE=migrate` after the existing database has a Prisma migration history
@@ -34,6 +35,7 @@ Never commit `.env` files, passwords, card details, Firebase private keys, or JW
 - Content Security Policy, HSTS in production, safe static-media headers, and a production-only trusted proxy
 - Strict allow-listed CORS with browser credentials disabled
 - General request throttling and stricter authentication throttling
+- Progressive login throttling: after five failed login attempts from an IP, the next attempt waits 10 seconds; each later failed attempt adds another 10 seconds
 - Automatic IP blocking for common scanner, path-traversal, and injection signatures, plus repeated authentication/rate-limit failures; Redis shares active blocks across API replicas when configured
 - Security block alerts sent to the configured Telegram notification chat without including passwords, tokens, cookies, or request bodies
 - Whitelisted and forbidden unknown request fields

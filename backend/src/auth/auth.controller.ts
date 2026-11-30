@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Patch, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpException, HttpStatus, Patch, Post, Req, UnauthorizedException, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { IsBoolean, IsEmail, IsEnum, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
@@ -9,6 +9,8 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { coverImageUpload, profileImageUpload } from '../common/upload.options';
 import { MediaStorageService } from '../media/media-storage.service';
+import { SecurityService } from '../security/security.service';
+import { Request } from 'express';
 
 class RegisterDto { @IsString() @MaxLength(120) fullName!: string; @IsEmail() @MaxLength(254) email!: string; @MinLength(10) @MaxLength(256) @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/, { message: 'Password must contain uppercase, lowercase, number and special character.' }) password!: string; @IsOptional() @IsString() @MaxLength(40) phone?: string; @IsOptional() @IsEnum(Role) role?: Role; @IsOptional() @IsString() @MaxLength(120) specialization?: string; @IsOptional() @IsIn(['en', 'km']) language?: string; }
 class LoginDto { @Transform(({ value }) => typeof value === 'string' ? value.trim().toLowerCase() : value) @IsEmail() @MaxLength(254) email!: string; @IsString() @MaxLength(256) password!: string; @IsOptional() @IsEnum(Role) role?: Role; }
@@ -26,9 +28,21 @@ class AdminResetPasswordDto {
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService, private readonly media: MediaStorageService) {}
+  constructor(private readonly auth: AuthService, private readonly media: MediaStorageService, private readonly security: SecurityService) {}
   @Post('register') @UseInterceptors(FileInterceptor('profileImage', profileImageUpload)) async register(@Body() dto: RegisterDto, @UploadedFile() file?: Express.Multer.File) { const uploaded = file ? await this.media.upload(file, 'profiles') : undefined; return this.auth.register({ ...dto, profileImageUrl: uploaded?.url }); }
-  @Post('login') login(@Body() dto: LoginDto) { return this.auth.login(dto.email, dto.password, dto.role); }
+  @Post('login')
+  async login(@Req() request: Request, @Body() dto: LoginDto) {
+    const cooldown = await this.security.loginCooldownSeconds(request);
+    if (cooldown > 0) throw new HttpException(`Too many failed login attempts. Please wait ${cooldown} seconds before trying again.`, HttpStatus.TOO_MANY_REQUESTS);
+    try {
+      const result = await this.auth.login(dto.email, dto.password, dto.role);
+      await this.security.clearLoginFailures(request);
+      return result;
+    } catch (error) {
+      if (error instanceof UnauthorizedException) await this.security.recordLoginFailure(request);
+      throw error;
+    }
+  }
   @Post('google') google(@Body() dto: GoogleLoginDto) { return this.auth.loginWithGoogle(dto.idToken, dto.role); }
   @Post('forgot-password') forgotPassword(@Body() dto: AdminForgotPasswordDto) { return this.auth.requestPasswordReset(dto.email); }
   @Post('reset-password') resetPassword(@Body() dto: AdminResetPasswordDto) { return this.auth.resetPassword(dto.email, dto.otp, dto.password); }
