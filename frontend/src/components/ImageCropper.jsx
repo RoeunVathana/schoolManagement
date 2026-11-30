@@ -4,11 +4,22 @@ import { createPortal } from 'react-dom';
 const defaults = {
   title: 'Crop image',
   description: 'Move and zoom the image, then confirm your crop.',
+  originalSize: 'Original size',
+  cropSize: 'Crop output',
+  fileSize: 'File size',
   zoom: 'Zoom',
   cancel: 'Cancel',
   useImage: 'Use cropped image',
   processing: 'Preparing image...',
 };
+
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  const unitIndex = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  const value = bytes / (1024 ** unitIndex);
+  return `${value >= 10 || unitIndex === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[unitIndex]}`;
+}
 
 export default function ImageCropper({ file, labels = {}, onCancel, onComplete, onError, aspectRatio = 1, outputWidth = 800, outputHeight = 800, areaClassName = 'max-w-[360px]' }) {
   const text = { ...defaults, ...labels };
@@ -135,6 +146,21 @@ export default function ImageCropper({ file, labels = {}, onCancel, onComplete, 
             {source && <img ref={imageRef} src={source} alt="" onLoad={(event) => setImageSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })} onError={handleImageError} className="pointer-events-none absolute max-w-none" style={metrics ? { width: metrics.width, height: metrics.height, left: offset.x, top: offset.y } : { inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
             <div className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/70" />
             <div className="pointer-events-none absolute inset-0 opacity-60" style={{ backgroundImage: 'linear-gradient(to right, transparent 33.1%, rgba(255,255,255,.6) 33.3%, transparent 33.5%, transparent 66.1%, rgba(255,255,255,.6) 66.3%, transparent 66.5%), linear-gradient(to bottom, transparent 33.1%, rgba(255,255,255,.6) 33.3%, transparent 33.5%, transparent 66.1%, rgba(255,255,255,.6) 66.3%, transparent 66.5%)' }} />
+          </div>
+
+          <div className="mt-4 grid gap-2 text-xs sm:grid-cols-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/80">
+              <p className="font-semibold text-slate-500 dark:text-slate-400">{text.originalSize}</p>
+              <p className="mt-1 font-mono font-bold text-slate-700 dark:text-slate-200">{imageSize ? `${imageSize.width} × ${imageSize.height}px` : '—'}</p>
+            </div>
+            <div className="rounded-xl border border-mint/60 bg-mint/10 px-3 py-2 dark:border-emerald-800 dark:bg-emerald-950/30">
+              <p className="font-semibold text-emerald-700 dark:text-emerald-300">{text.cropSize}</p>
+              <p className="mt-1 font-mono font-bold text-emerald-800 dark:text-emerald-200">{`${Math.round(Number(outputWidth))} × ${Math.round(Number(outputHeight))}px`}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/80">
+              <p className="font-semibold text-slate-500 dark:text-slate-400">{text.fileSize}</p>
+              <p className="mt-1 font-mono font-bold text-slate-700 dark:text-slate-200">{formatBytes(file.size)}</p>
+            </div>
           </div>
 
           <label className="mt-5 block text-sm font-semibold text-slate-700 dark:text-slate-200">

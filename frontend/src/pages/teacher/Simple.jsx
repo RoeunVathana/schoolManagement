@@ -1119,6 +1119,9 @@ export default function Simple({ adminMode = false, sectionOverride = '' }) {
         labels={{
           title: t("cropImage"),
           description: t("cropImageDescription"),
+          originalSize: t("originalSize"),
+          cropSize: t("cropSize"),
+          fileSize: t("fileSize"),
           zoom: t("zoom"),
           cancel: t("cancel"),
           useImage: t("useCroppedImage"),
