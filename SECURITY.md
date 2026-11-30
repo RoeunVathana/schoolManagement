@@ -16,6 +16,7 @@ Set these Railway backend variables before deploying:
 - `AUTH_RATE_LIMIT=30`
 - `CONTACT_RATE_LIMIT=12` to limit anonymous contact-form submissions per IP
 - `HEALTH_DETAILS=false` in production so the public health endpoint does not expose cache, media, or SMTP diagnostics
+- `SECURITY_BLOCK_MINUTES=30`, `SECURITY_STRIKE_THRESHOLD=8`, and `SECURITY_STRIKE_WINDOW_MS=600000` to block suspicious IPs and alert the configured Telegram chat
 - `DATABASE_MIGRATION_MODE=migrate` after the existing database has a Prisma migration history
 
 Generate secrets locally with:
@@ -32,6 +33,8 @@ Never commit `.env` files, passwords, card details, Firebase private keys, or JW
 - Content Security Policy, HSTS in production, safe static-media headers, and a production-only trusted proxy
 - Strict allow-listed CORS with browser credentials disabled
 - General request throttling and stricter authentication throttling
+- Automatic in-memory IP blocking for common scanner, path-traversal, and injection signatures, plus repeated authentication/rate-limit failures
+- Security block alerts sent to the configured Telegram notification chat without including passwords, tokens, cookies, or request bodies
 - Whitelisted and forbidden unknown request fields
 - JSON and URL-encoded request bodies capped at 1 MB
 - Hidden Express fingerprint and protected static-file defaults

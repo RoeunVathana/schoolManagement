@@ -40,6 +40,7 @@ import { ContactModule } from './contact/contact.module';
 import { MailModule } from './mail/mail.module';
 import { CodeRunnerModule } from './code-runner/code-runner.module';
 import { ProgrammingContentModule } from './programming-content/programming-content.module';
+import { SecurityModule } from './security/security.module';
 
 @Module({
   imports: [
@@ -81,6 +82,7 @@ import { ProgrammingContentModule } from './programming-content/programming-cont
     MailModule,
     CodeRunnerModule,
     ProgrammingContentModule,
+    SecurityModule,
   ],
   controllers: [RootController, HealthController],
 })

@@ -13,6 +13,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
 import { GlobalResponseInterceptor } from './common/interceptors/global-response.interceptor';
+import { SecurityService } from './security/security.service';
 
 function getAllowedOrigins(config: ConfigService, nodeEnv: string): string[] {
   const configuredOrigins = [
@@ -60,6 +61,17 @@ async function bootstrap() {
       : randomUUID();
     (request as Request & { requestId?: string }).requestId = requestId;
     response.setHeader('X-Request-ID', requestId);
+    next();
+  });
+  const security = app.get(SecurityService);
+  app.use((request: Request & { requestId?: string }, response: Response, next: NextFunction) => {
+    const blocked = security.isBlocked(security.clientIp(request));
+    if (blocked) return security.writeBlockedResponse(request, response);
+
+    const threat = security.inspectRequest(request);
+    if (threat && security.recordThreat(request, threat)) return security.writeBlockedResponse(request, response);
+
+    response.once('finish', () => security.observeResponse(request, response.statusCode));
     next();
   });
   app.useBodyParser('json', { limit: '1mb' });

@@ -214,6 +214,22 @@ export class TelegramService {
     return { sent: true };
   }
 
+  async sendSecurityAlert(input: { ip: string; reason: string; method: string; path: string; requestId?: string; userAgent?: string; blockedUntil: Date }) {
+    const blockedUntil = input.blockedUntil.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Phnom_Penh' });
+    const message = [
+      '<b>🚨 CAMPUSFLOW SECURITY ALERT</b>',
+      '<i>Suspicious traffic was blocked automatically.</i>',
+      '',
+      `<b>IP:</b> <code>${this.escapeHtml(input.ip)}</code>`,
+      `<b>Reason:</b> ${this.escapeHtml(input.reason)}`,
+      `<b>Request:</b> <code>${this.escapeHtml(input.method)} ${this.escapeHtml(input.path)}</code>`,
+      `<b>Blocked until:</b> ${this.escapeHtml(blockedUntil)}`,
+      input.requestId ? `<b>Request ID:</b> <code>${this.escapeHtml(input.requestId)}</code>` : null,
+      input.userAgent ? `<b>User agent:</b> ${this.escapeHtml(input.userAgent)}` : null,
+    ].filter(Boolean).join('\n');
+    return this.sendMessage(message);
+  }
+
   async sendDocument(input: { buffer: Buffer; fileName: string; mimeType?: string; caption?: string }) {
     const current = await this.resolveConfig();
     if (!current.enabled || !current.botToken || !current.chatId) {

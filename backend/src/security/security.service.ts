@@ -1,0 +1,140 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Request } from 'express';
+import { TelegramService } from '../telegram/telegram.service';
+
+type SecurityRequest = Pick<Request, 'ip' | 'path' | 'method' | 'originalUrl' | 'headers'> & { requestId?: string };
+type IpState = { failures: number[]; blockedUntil: number; lastReason?: string };
+
+@Injectable()
+export class SecurityService {
+  private readonly logger = new Logger(SecurityService.name);
+  private readonly states = new Map<string, IpState>();
+  private readonly strikeWindowMs: number;
+  private readonly strikeThreshold: number;
+  private readonly blockDurationMs: number;
+  private lastCleanupAt = 0;
+
+  constructor(private readonly config: ConfigService, private readonly telegram: TelegramService) {
+    this.strikeWindowMs = this.positiveConfig('SECURITY_STRIKE_WINDOW_MS', 10 * 60 * 1000);
+    this.strikeThreshold = this.positiveConfig('SECURITY_STRIKE_THRESHOLD', 8);
+    this.blockDurationMs = this.positiveConfig('SECURITY_BLOCK_MINUTES', 30) * 60 * 1000;
+  }
+
+  clientIp(request: { ip?: string; socket?: { remoteAddress?: string | null } }) {
+    return String(request.ip || request.socket?.remoteAddress || 'unknown').replace(/^::ffff:/, '');
+  }
+
+  isBlocked(ip: string) {
+    const state = this.states.get(ip);
+    if (!state?.blockedUntil) return null;
+    if (state.blockedUntil <= Date.now()) {
+      state.blockedUntil = 0;
+      state.failures = [];
+      return null;
+    }
+    return { until: state.blockedUntil, reason: state.lastReason || 'repeated suspicious requests' };
+  }
+
+  inspectRequest(request: SecurityRequest) {
+    const target = this.normalizedTarget(request);
+    if (/(?:^|[/_.])(?:\.env|\.git)(?:[/_.]|$)|(?:wp-admin|wp-login\.php|phpmyadmin|phpinfo\.php|cgi-bin|vendor\/phpunit|actuator|server-status)(?:[/?.]|$)/i.test(target)) {
+      return 'automated probe for a private or administrative path';
+    }
+    if (/(?:\.\.[/\\]|%2e%2e|<script|javascript:|union\s+select|(?:%27|')\s*(?:or|and)\s+\d+\s*=\s*\d+)/i.test(target)) {
+      return 'path traversal or injection signature';
+    }
+    return null;
+  }
+
+  recordThreat(request: SecurityRequest, reason: string) {
+    const ip = this.clientIp(request);
+    const now = Date.now();
+    const state = this.stateFor(ip, now);
+    state.failures.push(now);
+    state.lastReason = reason;
+    return this.maybeBlock(ip, request, reason, true, now, state);
+  }
+
+  observeResponse(request: SecurityRequest, statusCode: number) {
+    const path = String(request.path || '').toLowerCase();
+    const isAuthFailure = statusCode === 401 && (path.startsWith('/auth') || path.startsWith('/api/auth'));
+    const isRateLimit = statusCode === 429;
+    if (!isAuthFailure && !isRateLimit) return false;
+
+    const reason = isRateLimit ? 'repeated rate-limit responses' : 'repeated failed authentication attempts';
+    const ip = this.clientIp(request);
+    const now = Date.now();
+    const state = this.stateFor(ip, now);
+    state.failures.push(now);
+    state.lastReason = reason;
+    return this.maybeBlock(ip, request, reason, false, now, state);
+  }
+
+  writeBlockedResponse(request: SecurityRequest, response: { status: (code: number) => { json: (body: unknown) => void } }) {
+    response.status(403).json({
+      success: false,
+      message: 'Request blocked for security reasons.',
+      statusCode: 403,
+      ...(request.requestId ? { requestId: request.requestId } : {}),
+    });
+  }
+
+  private maybeBlock(ip: string, request: SecurityRequest, reason: string, immediate: boolean, now: number, state: IpState) {
+    const shouldBlock = immediate || state.failures.length >= this.strikeThreshold;
+    if (!shouldBlock || state.blockedUntil > now) return state.blockedUntil > now;
+
+    state.blockedUntil = now + this.blockDurationMs;
+    state.lastReason = reason;
+    this.logger.warn(`Blocked suspicious IP ${ip} for ${Math.round(this.blockDurationMs / 60_000)} minutes: ${reason}`);
+    void this.telegram.sendSecurityAlert({
+      ip,
+      reason,
+      method: String(request.method || 'UNKNOWN'),
+      path: this.safePath(request.originalUrl || request.path || '/'),
+      requestId: request.requestId,
+      userAgent: this.safeUserAgent(request.headers?.['user-agent']),
+      blockedUntil: new Date(state.blockedUntil),
+    }).catch((error) => this.logger.warn(`Security Telegram alert failed: ${error instanceof Error ? error.message : String(error)}`));
+    return true;
+  }
+
+  private stateFor(ip: string, now: number) {
+    this.cleanup(now);
+    const existing = this.states.get(ip);
+    if (existing) {
+      existing.failures = existing.failures.filter((timestamp) => timestamp > now - this.strikeWindowMs);
+      return existing;
+    }
+    const state: IpState = { failures: [], blockedUntil: 0 };
+    this.states.set(ip, state);
+    return state;
+  }
+
+  private cleanup(now: number) {
+    if (now - this.lastCleanupAt < 60_000) return;
+    this.lastCleanupAt = now;
+    for (const [ip, state] of this.states) {
+      state.failures = state.failures.filter((timestamp) => timestamp > now - this.strikeWindowMs);
+      if (!state.blockedUntil && state.failures.length === 0) this.states.delete(ip);
+    }
+  }
+
+  private normalizedTarget(request: SecurityRequest) {
+    const raw = String(request.originalUrl || request.path || '/').slice(0, 4096);
+    try { return decodeURIComponent(raw).toLowerCase(); } catch { return raw.toLowerCase(); }
+  }
+
+  private safePath(value: string) {
+    return value.replace(/[\r\n]/gu, '').slice(0, 180);
+  }
+
+  private safeUserAgent(value: string | string[] | undefined) {
+    return this.safePath(Array.isArray(value) ? value[0] || '' : value || 'unknown');
+  }
+
+  private positiveConfig(key: string, fallback: number) {
+    const value = Number(this.config.get<string | number>(key, fallback));
+    return Number.isFinite(value) && value > 0 ? Math.floor(value) : fallback;
+  }
+}
