@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api, { unwrap } from '../../api/axios';
 import Header from '../../components/Header';
 import Loading from '../../components/Loading';
+import NoteEditor from '../../components/NoteEditor';
 import NotePreview from '../../components/NotePreview';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -32,7 +33,7 @@ function RecordFormRow({ form, setForm, onSave, onCancel, busy, t }) {
     <td className="px-3 py-3"><select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })} className="input min-w-[8rem] text-xs"><option value="PRESENT">{t('present')}</option><option value="ABSENT">{t('absent')}</option><option value="LATE">{t('late')}</option><option value="EXCUSED">{t('excused')}</option></select></td>
     <td className="px-3 py-3"><input type="datetime-local" value={form.checkInAt} onChange={(event) => setForm({ ...form, checkInAt: event.target.value })} className="input min-w-[11rem] text-xs" /></td>
     <td className="px-3 py-3"><input type="datetime-local" value={form.checkOutAt} onChange={(event) => setForm({ ...form, checkOutAt: event.target.value })} className="input min-w-[11rem] text-xs" /></td>
-    <td className="px-3 py-3"><input type="text" maxLength={500} value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} className="input min-w-[12rem] text-xs" placeholder={t('noteOptional')} /></td>
+    <td className="px-3 py-3"><NoteEditor value={form.note} onChange={(note) => setForm({ ...form, note })} disabled={Boolean(busy)} t={t} /></td>
     <td className="rounded-r-2xl px-3 py-3"><div className="flex gap-2"><button type="button" onClick={onSave} disabled={Boolean(busy)} className="rounded-lg bg-navy px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{busy ? t('saving') : t('saveChanges')}</button><button type="button" onClick={onCancel} disabled={Boolean(busy)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300">{t('cancel')}</button></div></td>
   </tr>;
 }
