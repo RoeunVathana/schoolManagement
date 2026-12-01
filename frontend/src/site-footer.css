@@ -33,8 +33,10 @@
 .site-footer-inner {
   position: relative;
   z-index: 1;
-  width: min(100%, 80rem);
+  width: 100%;
+  max-width: none;
   margin: 0 auto;
+  box-sizing: border-box;
   padding: clamp(2.6rem, 5vw, 4.4rem) clamp(1rem, 5vw, 4rem) 1.25rem;
 }
 
