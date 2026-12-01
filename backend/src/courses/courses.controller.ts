@@ -152,7 +152,7 @@ export class CoursesController {
   }
 
   @Get(':id/assignments')
-  assignments(@Param('id') courseId: string) { return this.prisma.assignment.findMany({ where: { courseId }, orderBy: { dueDate: 'asc' } }); }
+  assignments(@Param('id') courseId: string) { return this.prisma.assignment.findMany({ where: { courseId }, orderBy: [{ dueDate: 'desc' }, { createdAt: 'desc' }] }); }
 
   @Post()
   @Roles(Role.ADMIN)

@@ -135,7 +135,7 @@ export class StorefrontController {
         monthlyPrice: true,
         teacher: { select: { specialization: true, user: { select: { fullName: true, email: true, profileImageUrl: true } } } },
         schedules: { select: { id: true, dayOfWeek: true, startTime: true, endTime: true, room: true }, orderBy: { dayOfWeek: 'asc' } },
-        assignments: { select: { id: true, title: true, description: true, maxScore: true }, orderBy: { createdAt: 'asc' } },
+        assignments: { select: { id: true, title: true, description: true, maxScore: true }, orderBy: [{ dueDate: 'desc' }, { createdAt: 'desc' }] },
         exams: { select: { id: true, title: true, examDate: true, maxScore: true }, orderBy: { examDate: 'asc' } },
         materials: { select: { id: true, title: true, description: true, fileUrl: true, originalName: true, mimeType: true, fileSize: true, createdAt: true }, orderBy: { createdAt: 'asc' } },
         _count: { select: { enrollments: true, assignments: true, exams: true, materials: true } },
