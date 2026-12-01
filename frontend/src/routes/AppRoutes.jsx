@@ -31,6 +31,7 @@ const AdminCommunity = lazy(() => import('../pages/admin/Community'));
 const AdminContactMessages = lazy(() => import('../pages/admin/ContactMessages'));
 const TeacherDashboard = lazy(() => import('../pages/teacher/Dashboard'));
 const TeacherAttendance = lazy(() => import('../pages/teacher/Attendance'));
+const TeacherAttendanceRecords = lazy(() => import('../pages/teacher/TeacherAttendanceRecords'));
 const TeacherSimple = lazy(() => import('../pages/teacher/Simple'));
 const TeacherCertificates = lazy(() => import('../pages/teacher/Certificates'));
 const StudentDashboard = lazy(() => import('../pages/student/Dashboard'));
@@ -106,6 +107,7 @@ export default function AppRoutes() {
           <Route path="teacher/dashboard" element={<TeacherDashboard />} />
           <Route path="teacher/profile" element={<Profile />} />
           <Route path="teacher/attendance" element={<TeacherAttendance />} />
+          <Route path="teacher/attendance-records" element={<TeacherAttendanceRecords />} />
           <Route path="teacher/certificates" element={<TeacherCertificates />} />
           <Route path="teacher/:section" element={<TeacherSimple />} />
         </Route>
