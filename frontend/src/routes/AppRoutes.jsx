@@ -26,6 +26,7 @@ const AdminMailSettings = lazy(() => import('../pages/admin/MailSettings'));
 const AdminBakongSettings = lazy(() => import('../pages/admin/BakongSettings'));
 const AdminCertificates = lazy(() => import('../pages/admin/Certificates'));
 const AdminTeacherAttendance = lazy(() => import('../pages/admin/TeacherAttendance'));
+const AdminTeacherAttendanceRecords = lazy(() => import('../pages/admin/TeacherAttendanceRecords'));
 const AdminCommunity = lazy(() => import('../pages/admin/Community'));
 const AdminContactMessages = lazy(() => import('../pages/admin/ContactMessages'));
 const TeacherDashboard = lazy(() => import('../pages/teacher/Dashboard'));
@@ -90,6 +91,7 @@ export default function AppRoutes() {
           <Route path="admin/bakong-settings" element={<AdminBakongSettings />} />
           <Route path="admin/certificates" element={<AdminCertificates />} />
           <Route path="admin/teacher-attendance" element={<AdminTeacherAttendance />} />
+          <Route path="admin/teacher-attendance-records" element={<AdminTeacherAttendanceRecords />} />
           <Route path="admin/community" element={<AdminCommunity />} />
           <Route path="admin/contact" element={<AdminContactMessages />} />
           <Route path="admin/materials" element={<AdminLearningManagement />} />
