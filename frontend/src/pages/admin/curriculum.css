@@ -33,6 +33,8 @@
 }
 
 .curriculum-selector-card {
+  position: relative;
+  z-index: 4;
   background: linear-gradient(135deg, rgb(240 249 255 / .92), rgb(255 255 255 / .98) 58%, rgb(236 253 245 / .8));
 }
 
@@ -99,6 +101,256 @@
   box-shadow: 0 20px 48px rgb(14 116 144 / .1);
 }
 
+.curriculum-course-field {
+  position: relative;
+}
+
+.curriculum-course-label {
+  display: block;
+  margin-bottom: .5rem;
+}
+
+.curriculum-course-picker-trigger {
+  display: flex;
+  width: 100%;
+  min-height: 4rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid rgb(148 163 184 / .42);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / .78);
+  padding: .78rem 1rem;
+  color: #10243f;
+  text-align: left;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease, transform .2s ease;
+}
+
+.curriculum-course-picker-trigger:hover,
+.curriculum-course-picker-trigger.is-open {
+  border-color: rgb(34 158 217 / .72);
+  background: #fff;
+  box-shadow: 0 10px 24px rgb(14 116 144 / .12);
+}
+
+.curriculum-course-picker-trigger:focus-visible {
+  outline: 3px solid rgb(56 189 248 / .25);
+  outline-offset: 2px;
+}
+
+.curriculum-course-picker-copy,
+.curriculum-course-option-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.curriculum-course-picker-title {
+  overflow: hidden;
+  font-size: .95rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.curriculum-course-picker-slug {
+  margin-top: .18rem;
+  color: #64748b;
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+.curriculum-course-picker-chevron {
+  width: .65rem;
+  height: .65rem;
+  flex: 0 0 auto;
+  border-right: 2px solid #1688a9;
+  border-bottom: 2px solid #1688a9;
+  transform: translateY(-.15rem) rotate(45deg);
+  transition: transform .2s ease;
+}
+
+.curriculum-course-picker-trigger.is-open .curriculum-course-picker-chevron {
+  transform: translateY(.15rem) rotate(225deg);
+}
+
+.curriculum-course-picker-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + .6rem);
+  right: 0;
+  left: 0;
+  overflow: hidden;
+  border: 1px solid rgb(56 189 248 / .34);
+  border-radius: 1.15rem;
+  background: rgb(255 255 255 / .98);
+  box-shadow: 0 22px 48px rgb(15 46 71 / .18);
+  animation: curriculum-course-picker-in .16s ease-out;
+}
+
+.curriculum-course-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  border-bottom: 1px solid #e2e8f0;
+  background: linear-gradient(135deg, #f0f9ff, #ffffff);
+  padding: .75rem .85rem;
+}
+
+.curriculum-course-search-icon {
+  color: #1688a9;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.curriculum-course-search {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  padding: .35rem 0;
+  color: #10243f;
+  font-size: .9rem;
+  font-weight: 700;
+  outline: none;
+}
+
+.curriculum-course-search::placeholder {
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.curriculum-course-options-list {
+  max-height: min(22rem, 52vh);
+  overflow-y: auto;
+  padding: .45rem;
+  scrollbar-width: thin;
+}
+
+.curriculum-course-option {
+  display: flex;
+  width: 100%;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  border-radius: .85rem;
+  padding: .7rem .75rem;
+  color: #334155;
+  text-align: left;
+  transition: background .16s ease, color .16s ease, transform .16s ease;
+}
+
+.curriculum-course-option:hover,
+.curriculum-course-option:focus-visible {
+  background: #f0f9ff;
+  color: #0e7490;
+  outline: none;
+}
+
+.curriculum-course-option.is-selected {
+  background: linear-gradient(135deg, #e0f7fa, #ecfdf5);
+  color: #0e7490;
+  box-shadow: inset 3px 0 0 #16a37f;
+}
+
+.curriculum-course-option strong {
+  overflow: hidden;
+  font-size: .88rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.curriculum-course-option small {
+  margin-top: .18rem;
+  color: #64748b;
+  font-size: .73rem;
+  font-weight: 700;
+}
+
+.curriculum-course-saved {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: #d1fae5;
+  padding: .25rem .5rem;
+  color: #047857;
+  font-size: .68rem;
+  font-weight: 800;
+}
+
+.curriculum-course-empty {
+  padding: 1rem .75rem;
+  color: #64748b;
+  font-size: .85rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+@keyframes curriculum-course-picker-in {
+  from {
+    opacity: 0;
+    transform: translateY(-.35rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dark .curriculum-course-picker-trigger {
+  border-color: #31556d;
+  background: rgb(15 34 56 / .78);
+  color: #f8fafc;
+}
+
+.dark .curriculum-course-picker-trigger:hover,
+.dark .curriculum-course-picker-trigger.is-open {
+  border-color: #43b8e5;
+  background: #142f48;
+}
+
+.dark .curriculum-course-picker-slug,
+.dark .curriculum-course-option small {
+  color: #9bb2c4;
+}
+
+.dark .curriculum-course-picker-menu {
+  border-color: #31556d;
+  background: #102238;
+  box-shadow: 0 24px 52px rgb(0 0 0 / .35);
+}
+
+.dark .curriculum-course-search-wrap {
+  border-color: #294861;
+  background: linear-gradient(135deg, #173750, #102238);
+}
+
+.dark .curriculum-course-search {
+  color: #f8fafc;
+}
+
+.dark .curriculum-course-option {
+  color: #dbeafe;
+}
+
+.dark .curriculum-course-option:hover,
+.dark .curriculum-course-option:focus-visible {
+  background: #173750;
+  color: #a5f3fc;
+}
+
+.dark .curriculum-course-option.is-selected {
+  background: linear-gradient(135deg, #19425a, #14364d);
+}
+
+.dark .curriculum-course-saved {
+  background: #064e3b;
+  color: #a7f3d0;
+}
+
 .curriculum-lesson-list {
   max-height: min(34rem, 56vh);
   overflow: auto;
@@ -124,8 +376,7 @@
 }
 
 .curriculum-page input,
-.curriculum-page textarea,
-.curriculum-page select {
+.curriculum-page textarea {
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -158,9 +409,17 @@
   }
 
   .curriculum-page input,
-  .curriculum-page textarea,
-  .curriculum-page select {
+  .curriculum-page textarea {
     font-size: 16px;
+  }
+
+  .curriculum-course-picker-menu {
+    position: fixed;
+    top: auto;
+    right: .8rem;
+    bottom: .8rem;
+    left: .8rem;
+    max-height: min(30rem, calc(100dvh - 1.6rem));
   }
 
   .curriculum-content-grid {

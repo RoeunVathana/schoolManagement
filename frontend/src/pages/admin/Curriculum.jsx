@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import api, { unwrap } from '../../api/axios';
 import Header from '../../components/Header';
 import Loading from '../../components/Loading';
@@ -52,6 +52,8 @@ export default function Curriculum() {
   const courseOptions = useMemo(() => Object.values(courseCatalog).filter((course) => course?.slug).sort((a, b) => a.title.localeCompare(b.title)), []);
   const defaultCourseFor = (slug) => courseOptions.find((course) => String(course.slug).toLowerCase() === String(slug).toLowerCase()) || courseCatalog[slug];
   const [selectedSlug, setSelectedSlug] = useState(courseOptions[0]?.slug || 'html');
+  const [coursePickerOpen, setCoursePickerOpen] = useState(false);
+  const [courseQuery, setCourseQuery] = useState('');
   const [working, setWorking] = useState(null);
   const [savedSlugs, setSavedSlugs] = useState(() => new Set());
   const [selectedUnit, setSelectedUnit] = useState(0);
@@ -60,6 +62,14 @@ export default function Curriculum() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const coursePickerRef = useRef(null);
+  const selectedCourse = courseOptions.find((course) => course.slug === selectedSlug) || courseOptions[0];
+
+  const filteredCourseOptions = useMemo(() => {
+    const query = courseQuery.trim().toLowerCase();
+    if (!query) return courseOptions;
+    return courseOptions.filter((course) => `${course.title} ${course.slug}`.toLowerCase().includes(query));
+  }, [courseOptions, courseQuery]);
 
   const loadSaved = async () => {
     const data = unwrap(await api.get('/admin/programming-content'));
@@ -95,7 +105,27 @@ export default function Curriculum() {
     if (selectedSlug) loadCourse(selectedSlug);
   }, [selectedSlug]);
 
+  useEffect(() => {
+    const closeCoursePicker = (event) => {
+      if (!coursePickerRef.current?.contains(event.target)) setCoursePickerOpen(false);
+    };
+    const closeCoursePickerOnEscape = (event) => {
+      if (event.key === 'Escape') setCoursePickerOpen(false);
+    };
+    document.addEventListener('pointerdown', closeCoursePicker);
+    document.addEventListener('keydown', closeCoursePickerOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeCoursePicker);
+      document.removeEventListener('keydown', closeCoursePickerOnEscape);
+    };
+  }, []);
+
   const updateCourse = (key, value) => setWorking((current) => ({ ...current, [key]: value }));
+  const chooseCourse = (slug) => {
+    setSelectedSlug(slug);
+    setCourseQuery('');
+    setCoursePickerOpen(false);
+  };
   const updateUnit = (key, value) => setWorking((current) => ({ ...current, lessons: current.lessons.map((unit, index) => index === selectedUnit ? { ...unit, [key]: value } : unit) }));
   const updateLesson = (key, value) => setWorking((current) => ({ ...current, lessons: current.lessons.map((unit, unitIndex) => unitIndex !== selectedUnit ? unit : { ...unit, items: unit.items.map((lesson, lessonIndex) => lessonIndex === selectedLesson ? { ...lesson, [key]: value } : lesson) }) }));
   const selectedUnitData = working?.lessons?.[selectedUnit];
@@ -177,11 +207,46 @@ export default function Curriculum() {
     {notice && <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">{notice}</div>}
     <div className="curriculum-selector-card mb-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900/70 sm:p-6">
       <div className="flex flex-wrap items-end gap-4">
-        <label className="min-w-[14rem] flex-1 text-sm font-bold text-slate-700 dark:text-slate-200">{language === 'km' ? 'ភាសាសរសេរកូដ' : 'Programming language'}
-          <select value={selectedSlug} onChange={(event) => setSelectedSlug(event.target.value)} className={field}>
-            {courseOptions.map((course) => <option key={course.slug} value={course.slug}>{course.title} · {course.slug}{savedSlugs.has(String(course.slug).toLowerCase()) ? ' ✓' : ''}</option>)}
-          </select>
-        </label>
+        <div ref={coursePickerRef} className="curriculum-course-field min-w-[14rem] flex-1 text-sm font-bold text-slate-700 dark:text-slate-200">
+          <span className="curriculum-course-label">{language === 'km' ? 'ភាសាសរសេរកូដ' : 'Programming language'}</span>
+          <button
+            type="button"
+            className={`curriculum-course-picker-trigger ${coursePickerOpen ? 'is-open' : ''}`}
+            onClick={() => setCoursePickerOpen((open) => !open)}
+            aria-expanded={coursePickerOpen}
+            aria-haspopup="listbox"
+            aria-controls="curriculum-course-options"
+          >
+            <span className="curriculum-course-picker-copy">
+              <span className="curriculum-course-picker-title">{selectedCourse?.title || selectedSlug}</span>
+              <span className="curriculum-course-picker-slug">{selectedCourse?.slug || selectedSlug}</span>
+            </span>
+            <span className="curriculum-course-picker-chevron" aria-hidden="true" />
+          </button>
+          {coursePickerOpen && <div id="curriculum-course-options" className="curriculum-course-picker-menu" role="listbox" aria-label={language === 'km' ? 'ជ្រើសរើសភាសាសរសេរកូដ' : 'Choose a programming language'}>
+            <div className="curriculum-course-search-wrap">
+              <span className="curriculum-course-search-icon" aria-hidden="true">⌕</span>
+              <input
+                autoFocus
+                value={courseQuery}
+                onChange={(event) => setCourseQuery(event.target.value)}
+                className="curriculum-course-search"
+                placeholder={language === 'km' ? 'ស្វែងរកវគ្គសិក្សា...' : 'Search courses...'}
+                aria-label={language === 'km' ? 'ស្វែងរកវគ្គសិក្សា' : 'Search courses'}
+              />
+            </div>
+            <div className="curriculum-course-options-list">
+              {filteredCourseOptions.length ? filteredCourseOptions.map((course) => {
+                const isSelected = course.slug === selectedSlug;
+                const isSaved = savedSlugs.has(String(course.slug).toLowerCase());
+                return <button key={course.slug} type="button" role="option" aria-selected={isSelected} onClick={() => chooseCourse(course.slug)} className={`curriculum-course-option ${isSelected ? 'is-selected' : ''}`}>
+                  <span className="curriculum-course-option-copy"><strong>{course.title}</strong><small>{course.slug}</small></span>
+                  {isSaved && <span className="curriculum-course-saved">{language === 'km' ? 'បានរក្សាទុក' : 'Saved'}</span>}
+                </button>;
+              }) : <p className="curriculum-course-empty">{language === 'km' ? 'រកមិនឃើញវគ្គសិក្សា។' : 'No courses found.'}</p>}
+            </div>
+          </div>}
+        </div>
         <button type="button" onClick={resetToDefaults} disabled={busy || loading} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">{language === 'km' ? 'ត្រឡប់លំនាំដើម' : 'Restore defaults'}</button>
       </div>
       <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">{language === 'km' ? 'ការកែប្រែត្រូវបានបង្ហាញជាសាធារណៈនៅទំព័រវគ្គសិក្សា បន្ទាប់ពីរក្សាទុក។' : 'Saved changes are used by the public course reader for this language.'}</p>
