@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CourseStatus, PaymentStatus, Role } from '@prisma/client';
@@ -14,11 +14,29 @@ import { courseImageUpload } from '../common/upload.options';
 import { MediaStorageService } from '../media/media-storage.service';
 import { CacheService } from '../cache/cache.service';
 import { TelegramService } from '../telegram/telegram.service';
+import { isLearnerRole } from '../common/learner-roles';
 
 @ApiTags('courses') @ApiBearerAuth() @UseGuards(JwtAuthGuard, RolesGuard) @Roles(Role.ADMIN, Role.TEACHER, Role.STUDENT)
 @Controller('courses')
 export class CoursesController {
   constructor(private readonly prisma: PrismaService, private readonly media: MediaStorageService, private readonly cache: CacheService, private readonly telegram: TelegramService) {}
+
+  private async assertCourseReadAccess(courseId: string, user: any) {
+    const course = await this.prisma.course.findUniqueOrThrow({ where: { id: courseId }, select: { id: true, teacherId: true } });
+    if (user.role === Role.ADMIN) return course;
+    if (user.role === Role.TEACHER) {
+      const teacher = await this.prisma.teacher.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
+      if (course.teacherId !== teacher.id) throw new ForbiddenException('You can only access your assigned courses.');
+      return course;
+    }
+    if (isLearnerRole(user.role)) {
+      const student = await this.prisma.student.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
+      const enrollment = await this.prisma.enrollment.findUnique({ where: { courseId_studentId: { courseId, studentId: student.id } }, select: { status: true } });
+      if (!enrollment || enrollment.status !== 'ACTIVE') throw new ForbiddenException('Purchase this course before accessing its details.');
+      return course;
+    }
+    throw new ForbiddenException('You do not have access to this course.');
+  }
 
   @Post(':id/telegram/connect')
   @Roles(Role.ADMIN)
@@ -127,6 +145,7 @@ export class CoursesController {
       const teacher = await this.prisma.teacher.findUniqueOrThrow({ where: { userId: user.id } });
       where.teacherId = teacher.id;
     }
+    if (isLearnerRole(user.role)) where.status = CourseStatus.ACTIVE;
     const [data, total] = await Promise.all([
       this.prisma.course.findMany({ where, skip, take: limit, include: { teacher: { include: { user: { select: { fullName: true } } } }, _count: { select: { enrollments: true, assignments: true } } }, orderBy: { createdAt: 'desc' } }),
       this.prisma.course.count({ where }),
@@ -139,12 +158,18 @@ export class CoursesController {
   }
 
   @Get(':id')
-  get(@Param('id') id: string) {
-    return this.prisma.course.findUniqueOrThrow({ where: { id }, include: { teacher: { include: { user: { select: { fullName: true, email: true } } } }, schedules: true, enrollments: { include: { student: { include: { user: { select: { fullName: true, email: true } } } } } }, assignments: true } });
+  async get(@Param('id') id: string, @CurrentUser() user: any) {
+    await this.assertCourseReadAccess(id, user);
+    const course = await this.prisma.course.findUniqueOrThrow({ where: { id }, include: { teacher: { include: { user: { select: { fullName: true, email: true } } } }, schedules: true, enrollments: { include: { student: { include: { user: { select: { fullName: true, email: true } } } } } }, assignments: true } });
+    if (!isLearnerRole(user.role)) return course;
+    const student = await this.prisma.student.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
+    return { ...course, enrollments: course.enrollments.filter((enrollment) => enrollment.studentId === student.id) };
   }
 
   @Get(':id/students')
-  async students(@Param('id') courseId: string) {
+  @Roles(Role.ADMIN, Role.TEACHER)
+  async students(@Param('id') courseId: string, @CurrentUser() user: any) {
+    await this.assertCourseReadAccess(courseId, user);
     const enrollments = await this.prisma.enrollment.findMany({ where: { courseId, status: 'ACTIVE' }, include: { student: { include: { user: { select: { id: true, fullName: true, email: true, phone: true, lastSeenAt: true } } } } } });
     const paidPayments = await this.prisma.coursePayment.findMany({ where: { courseId, status: PaymentStatus.PAID, studentId: { in: enrollments.map((enrollment) => enrollment.studentId) } }, select: { studentId: true, paidAt: true }, orderBy: { paidAt: 'desc' } });
     const paidByStudent = new Map(paidPayments.map((payment) => [payment.studentId, payment]));
@@ -152,7 +177,7 @@ export class CoursesController {
   }
 
   @Get(':id/assignments')
-  assignments(@Param('id') courseId: string) { return this.prisma.assignment.findMany({ where: { courseId }, orderBy: [{ dueDate: 'desc' }, { createdAt: 'desc' }] }); }
+  async assignments(@Param('id') courseId: string, @CurrentUser() user: any) { await this.assertCourseReadAccess(courseId, user); return this.prisma.assignment.findMany({ where: { courseId }, orderBy: [{ dueDate: 'desc' }, { createdAt: 'desc' }] }); }
 
   @Post()
   @Roles(Role.ADMIN)

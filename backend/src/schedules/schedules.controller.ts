@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { DayOfWeek, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -72,6 +72,23 @@ export class SchedulesController {
     if (!course) throw new NotFoundException('The selected course was not found. Please refresh the course list and try again.');
   }
 
+  private async assertCourseReadAccess(courseId: string, user: any) {
+    const course = await this.prisma.course.findUniqueOrThrow({ where: { id: courseId }, select: { teacherId: true } });
+    if (user.role === Role.ADMIN) return;
+    if (user.role === Role.TEACHER) {
+      const teacher = await this.prisma.teacher.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
+      if (course.teacherId !== teacher.id) throw new ForbiddenException('You can only access schedules for your assigned courses.');
+      return;
+    }
+    if (isLearnerRole(user.role)) {
+      const student = await this.prisma.student.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
+      const enrollment = await this.prisma.enrollment.findUnique({ where: { courseId_studentId: { courseId, studentId: student.id } }, select: { status: true } });
+      if (!enrollment || enrollment.status !== 'ACTIVE') throw new ForbiddenException('Purchase this course before accessing its schedule.');
+      return;
+    }
+    throw new ForbiddenException('You do not have access to this schedule.');
+  }
+
   @Post()
   @Roles(Role.ADMIN)
   async create(@Body() body: any) {
@@ -111,7 +128,8 @@ export class SchedulesController {
   }
 
   @Get('course/:courseId')
-  byCourse(@Param('courseId') courseId: string) {
+  async byCourse(@Param('courseId') courseId: string, @CurrentUser() user: any) {
+    await this.assertCourseReadAccess(courseId, user);
     return this.prisma.classSchedule.findMany({ where: { courseId }, orderBy: { startTime: 'asc' } });
   }
 

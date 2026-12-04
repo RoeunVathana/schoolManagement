@@ -36,11 +36,17 @@ export class ExamResultsController {
     return { exam, student };
   }
 
+  private async assertStudentEnrolled(examId: string, studentId: string) {
+    const exam = await this.prisma.exam.findUniqueOrThrow({ where: { id: examId }, select: { courseId: true } });
+    await this.prisma.enrollment.findFirstOrThrow({ where: { courseId: exam.courseId, studentId, status: 'ACTIVE' } });
+  }
+
   @Post()
   @Roles(Role.ADMIN, Role.TEACHER)
   @Permissions('create')
   async create(@Body() b: any, @CurrentUser() user: any) {
     const exam = await this.assertExamAccess(b.examId, user);
+    await this.assertStudentEnrolled(b.examId, b.studentId);
     const score = Number(b.score);
     if (!Number.isFinite(score) || score < 0 || score > exam.maxScore) throw new BadRequestException(`Score must be between 0 and ${exam.maxScore}`);
     return this.prisma.examResult.upsert({
@@ -104,6 +110,7 @@ export class ExamResultsController {
   @Permissions('create')
   async bulk(@Body() b: { examId: string; results: Array<{ studentId: string; score: number; feedback?: string }> }, @CurrentUser() user: any) {
     const exam = await this.assertExamAccess(b.examId, user);
+    await Promise.all(b.results.map((result) => this.assertStudentEnrolled(b.examId, result.studentId)));
     return Promise.all(b.results.map((r) => {
       const score = Number(r.score);
       if (!Number.isFinite(score) || score < 0 || score > exam.maxScore) throw new BadRequestException(`Score must be between 0 and ${exam.maxScore}`);
@@ -116,8 +123,17 @@ export class ExamResultsController {
   }
 
   @Get('student/:studentId')
-  byStudent(@Param('studentId') studentId: string) {
-    return this.prisma.examResult.findMany({ where: { studentId }, include: { exam: { include: { course: true } } }, orderBy: { createdAt: 'desc' } });
+  async byStudent(@Param('studentId') studentId: string, @CurrentUser() user: any) {
+    if (isLearnerRole(user.role)) {
+      const student = await this.prisma.student.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
+      if (student.id !== studentId) throw new ForbiddenException('You can only access your own exam results');
+    }
+    const where: any = { studentId };
+    if (user.role === Role.TEACHER) {
+      const teacher = await this.prisma.teacher.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
+      where.exam = { course: { teacherId: teacher.id } };
+    }
+    return this.prisma.examResult.findMany({ where, include: { exam: { include: { course: true } } }, orderBy: { createdAt: 'desc' } });
   }
 
   @Get('me')

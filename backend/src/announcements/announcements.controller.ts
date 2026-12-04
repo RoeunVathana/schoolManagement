@@ -48,7 +48,19 @@ export class AnnouncementsController {
   }
 
   @Get('course/:courseId')
-  byCourse(@Param('courseId') courseId: string) { return this.prisma.announcement.findMany({ where: { courseId }, include: { course: true, author: { select: { fullName: true, role: true } } }, orderBy: { createdAt: 'desc' } }); }
+  async byCourse(@Param('courseId') courseId: string, @CurrentUser() user: any) {
+    if (user.role === Role.TEACHER) {
+      const teacher = await this.prisma.teacher.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
+      const course = await this.prisma.course.findUniqueOrThrow({ where: { id: courseId }, select: { teacherId: true } });
+      if (course.teacherId !== teacher.id) throw new ForbiddenException('You can only access announcements for your assigned courses');
+    }
+    if (isLearnerRole(user.role)) {
+      const student = await this.prisma.student.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
+      const enrollment = await this.prisma.enrollment.findUnique({ where: { courseId_studentId: { courseId, studentId: student.id } }, select: { status: true } });
+      if (!enrollment || enrollment.status !== 'ACTIVE') throw new ForbiddenException('Purchase this course before viewing its announcements');
+    }
+    return this.prisma.announcement.findMany({ where: { courseId }, include: { course: true, author: { select: { fullName: true, role: true } } }, orderBy: { createdAt: 'desc' } });
+  }
 
   @Patch(':id')
   @Roles(Role.ADMIN, Role.TEACHER)
