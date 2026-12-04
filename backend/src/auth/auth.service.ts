@@ -9,10 +9,11 @@ import { PaymentService } from '../payments/payment.service';
 import { FirebaseAuthService } from './firebase-auth.service';
 import { MailService } from './mail.service';
 import { isLearnerRole } from '../common/learner-roles';
+import { TelegramService } from '../telegram/telegram.service';
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService, private readonly jwt: JwtService, private readonly config: ConfigService, private readonly payments: PaymentService, private readonly firebase: FirebaseAuthService, private readonly mail: MailService) {}
+  constructor(private readonly prisma: PrismaService, private readonly jwt: JwtService, private readonly config: ConfigService, private readonly payments: PaymentService, private readonly firebase: FirebaseAuthService, private readonly mail: MailService, private readonly telegram: TelegramService) {}
 
   private passwordHashRounds() {
     return Number(this.config.get('BCRYPT_SALT_ROUNDS', '12')) || 12;
@@ -36,7 +37,7 @@ export class AuthService {
     return expectedBuffer.length === actualBuffer.length && timingSafeEqual(expectedBuffer, actualBuffer);
   }
 
-  async register(input: { fullName?: string; username?: string; firstName?: string; lastName?: string; email: string; password: string; phone?: string; accountType?: Role; role?: Role; specialization?: string; language?: string; profileImageUrl?: string }) {
+  async register(input: { fullName?: string; username?: string; firstName?: string; lastName?: string; email: string; password: string; phone?: string; accountType?: Role; role?: Role; specialization?: string; language?: string; profileImageUrl?: string }, context: { ip?: string; userAgent?: string; method?: string } = {}) {
     const role = input.accountType ?? input.role ?? Role.STUDENT;
     if (role !== Role.STUDENT && role !== Role.CUSTOMER) {
       throw new BadRequestException('Public registration only allows STUDENT or CUSTOMER accounts');
@@ -79,9 +80,13 @@ export class AuthService {
       if ((error as { code?: string })?.code === 'P2002') throw new ConflictException('Email or username is already registered');
       throw error;
     }
-    if (!paymentRequired) return this.safeUser(user);
+    if (!paymentRequired) {
+      void this.notifyAuthEvent('registration', user, context);
+      return this.safeUser(user);
+    }
     try {
       const payment = await this.payments.createRegistrationPayment(user.id);
+      void this.notifyAuthEvent('registration', user, context);
       return { user: this.safeUser(user), paymentRequired: true, payment };
     } catch (error) {
       await this.prisma.user.delete({ where: { id: user.id } }).catch(() => undefined);
@@ -89,12 +94,14 @@ export class AuthService {
     }
   }
 
-  async login(email: string, password: string, expectedRole?: Role) {
+  async login(email: string, password: string, expectedRole?: Role, context: { ip?: string; userAgent?: string; method?: string } = {}) {
     const normalizedEmail = email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({ where: { email: normalizedEmail }, include: { profile: true, student: true, teacher: true } });
     if (!user || user.status !== 'ACTIVE' || (expectedRole && user.role !== expectedRole) || !(await bcrypt.compare(password, user.password))) throw new UnauthorizedException('Invalid credentials for the selected account type');
     if (isLearnerRole(user.role)) await this.ensureStudentRecord(user.id);
-    return this.issueTokens(user);
+    const result = await this.issueTokens(user);
+    void this.notifyAuthEvent('login', user, context);
+    return result;
   }
 
   async requestPasswordReset(email: string) {
@@ -157,7 +164,7 @@ export class AuthService {
     return this.resetPassword(email, otp, newPassword);
   }
 
-  async loginWithGoogle(idToken: string, expectedRole: Role) {
+  async loginWithGoogle(idToken: string, expectedRole: Role, context: { ip?: string; userAgent?: string; method?: string } = {}) {
     if (expectedRole === Role.ADMIN) throw new UnauthorizedException('Google sign-in is not available for administrator accounts');
 
     let decoded: any;
@@ -207,7 +214,9 @@ export class AuthService {
     }
 
     if (isLearnerRole(user.role)) await this.ensureStudentRecord(user.id);
-    return this.issueTokens(user);
+    const result = await this.issueTokens(user);
+    void this.notifyAuthEvent('login', user, { ...context, method: 'Google' });
+    return result;
   }
 
   async getProfile(userId: string) {
@@ -321,5 +330,34 @@ export class AuthService {
   async logout(token?: string) {
     if (token) await this.prisma.refreshToken.deleteMany({ where: { tokenHash: this.hashToken(token) } });
     return { message: 'Logged out successfully' };
+  }
+
+  private async notifyAuthEvent(event: 'registration' | 'login', user: { id: string; fullName: string; email: string; role: Role }, context: { ip?: string; userAgent?: string; method?: string }) {
+    try {
+      const configuredEmail = this.config.get<string>('SECURITY_ALERT_EMAIL')?.trim();
+      const administrators = await this.prisma.user.findMany({
+        where: { role: Role.ADMIN, status: UserStatus.ACTIVE },
+        select: { email: true },
+      });
+      const recipients = [...new Set([
+        configuredEmail,
+        ...administrators.map((administrator) => administrator.email?.trim()),
+      ].filter((email): email is string => Boolean(email)))];
+      const details = {
+        event,
+        fullName: user.fullName,
+        email: user.email,
+        role: user.role,
+        ip: context.ip || 'Unknown',
+        userAgent: context.userAgent || 'Unknown',
+        method: context.method || 'Password',
+        occurredAt: new Date(),
+      };
+      const deliveries: Promise<unknown>[] = [this.telegram.sendAuthEventAlert(details)];
+      deliveries.push(...recipients.map((recipient) => this.mail.sendAuthEventAlert(recipient, details)));
+      await Promise.allSettled(deliveries);
+    } catch (error) {
+      console.warn(`[auth-alert] Could not prepare ${event} alert`, error instanceof Error ? error.message : error);
+    }
   }
 }

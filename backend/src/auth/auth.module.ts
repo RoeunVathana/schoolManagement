@@ -10,6 +10,7 @@ import { PaymentsModule } from '../payments/payments.module';
 import { Phase1AuthController } from './phase1-auth.controller';
 import { MailModule } from '../mail/mail.module';
 import { SecurityModule } from '../security/security.module';
+import { TelegramModule } from '../telegram/telegram.module';
 
-@Module({ imports: [ConfigModule, PassportModule, PaymentsModule, MailModule, SecurityModule, JwtModule.registerAsync({ imports: [ConfigModule], inject: [ConfigService], useFactory: (config: ConfigService) => ({ secret: config.get('JWT_ACCESS_SECRET'), issuer: config.get('JWT_ISSUER', 'campusflow-api'), audience: config.get('JWT_AUDIENCE', 'campusflow-web') }) })], controllers: [AuthController, Phase1AuthController], providers: [AuthService, JwtStrategy, FirebaseAuthService], exports: [AuthService] })
+@Module({ imports: [ConfigModule, PassportModule, PaymentsModule, MailModule, TelegramModule, SecurityModule, JwtModule.registerAsync({ imports: [ConfigModule], inject: [ConfigService], useFactory: (config: ConfigService) => ({ secret: config.get('JWT_ACCESS_SECRET'), issuer: config.get('JWT_ISSUER', 'campusflow-api'), audience: config.get('JWT_AUDIENCE', 'campusflow-web') }) })], controllers: [AuthController, Phase1AuthController], providers: [AuthService, JwtStrategy, FirebaseAuthService], exports: [AuthService] })
 export class AuthModule {}

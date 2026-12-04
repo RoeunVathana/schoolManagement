@@ -230,6 +230,23 @@ export class TelegramService {
     return this.sendMessage(message);
   }
 
+  async sendAuthEventAlert(input: { event: 'registration' | 'login'; fullName: string; email: string; role: string; ip: string; userAgent: string; method: string; occurredAt: Date }) {
+    const label = input.event === 'registration' ? 'NEW REGISTRATION' : 'SUCCESSFUL LOGIN';
+    const occurredAt = input.occurredAt.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Phnom_Penh' });
+    const message = [
+      `<b>🔔 CAMPUSFLOW ${label}</b>`,
+      '',
+      `<b>Name:</b> ${this.escapeHtml(input.fullName)}`,
+      `<b>Email:</b> ${this.escapeHtml(input.email)}`,
+      `<b>Role:</b> ${this.escapeHtml(input.role)}`,
+      `<b>Method:</b> ${this.escapeHtml(input.method)}`,
+      `<b>IP:</b> <code>${this.escapeHtml(input.ip)}</code>`,
+      `<b>Time:</b> ${this.escapeHtml(occurredAt)}`,
+      `<b>Device:</b> ${this.escapeHtml(input.userAgent.slice(0, 240))}`,
+    ].join('\n');
+    return this.sendMessage(message);
+  }
+
   async sendDocument(input: { buffer: Buffer; fileName: string; mimeType?: string; caption?: string }) {
     const current = await this.resolveConfig();
     if (!current.enabled || !current.botToken || !current.chatId) {

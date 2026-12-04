@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { Request } from 'express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -14,7 +15,7 @@ export class Phase1AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Post('register')
-  register(@Body() dto: RegisterDto) {
+  register(@Req() request: Request, @Body() dto: RegisterDto) {
     return this.auth.register({
       accountType: dto.accountType,
       username: dto.username,
@@ -23,12 +24,12 @@ export class Phase1AuthController {
       firstName: dto.firstName,
       lastName: dto.lastName,
       phone: dto.phone,
-    });
+    }, { ip: request.ip, userAgent: request.get('user-agent') || undefined, method: 'Password' });
   }
 
   @Post('login')
-  login(@Body() dto: LoginDto) {
-    return this.auth.login(dto.email, dto.password);
+  login(@Req() request: Request, @Body() dto: LoginDto) {
+    return this.auth.login(dto.email, dto.password, undefined, { ip: request.ip, userAgent: request.get('user-agent') || undefined, method: 'Password' });
   }
 
   @Post('refresh')

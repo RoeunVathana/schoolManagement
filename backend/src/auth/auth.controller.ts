@@ -29,13 +29,13 @@ class AdminResetPasswordDto {
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService, private readonly media: MediaStorageService, private readonly security: SecurityService) {}
-  @Post('register') @UseInterceptors(FileInterceptor('profileImage', profileImageUpload)) async register(@Body() dto: RegisterDto, @UploadedFile() file?: Express.Multer.File) { const uploaded = file ? await this.media.upload(file, 'profiles') : undefined; return this.auth.register({ ...dto, profileImageUrl: uploaded?.url }); }
+  @Post('register') @UseInterceptors(FileInterceptor('profileImage', profileImageUpload)) async register(@Req() request: Request, @Body() dto: RegisterDto, @UploadedFile() file?: Express.Multer.File) { const uploaded = file ? await this.media.upload(file, 'profiles') : undefined; return this.auth.register({ ...dto, profileImageUrl: uploaded?.url }, { ip: request.ip, userAgent: request.get('user-agent') || undefined, method: 'Password' }); }
   @Post('login')
   async login(@Req() request: Request, @Body() dto: LoginDto) {
     const cooldown = await this.security.loginCooldownSeconds(request);
     if (cooldown > 0) throw new HttpException(`Too many failed login attempts. Please wait ${cooldown} seconds before trying again.`, HttpStatus.TOO_MANY_REQUESTS);
     try {
-      const result = await this.auth.login(dto.email, dto.password, dto.role);
+      const result = await this.auth.login(dto.email, dto.password, dto.role, { ip: request.ip, userAgent: request.get('user-agent') || undefined, method: 'Password' });
       await this.security.clearLoginFailures(request);
       return result;
     } catch (error) {
@@ -43,7 +43,7 @@ export class AuthController {
       throw error;
     }
   }
-  @Post('google') google(@Body() dto: GoogleLoginDto) { return this.auth.loginWithGoogle(dto.idToken, dto.role); }
+  @Post('google') google(@Req() request: Request, @Body() dto: GoogleLoginDto) { return this.auth.loginWithGoogle(dto.idToken, dto.role, { ip: request.ip, userAgent: request.get('user-agent') || undefined, method: 'Google' }); }
   @Post('forgot-password') forgotPassword(@Body() dto: AdminForgotPasswordDto) { return this.auth.requestPasswordReset(dto.email); }
   @Post('reset-password') resetPassword(@Body() dto: AdminResetPasswordDto) { return this.auth.resetPassword(dto.email, dto.otp, dto.password); }
   @Post('admin/forgot-password') forgotAdminPassword(@Body() dto: AdminForgotPasswordDto) { return this.auth.requestAdminPasswordReset(dto.email); }

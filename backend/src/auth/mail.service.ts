@@ -256,6 +256,25 @@ export class MailService {
     return this.sendPasswordOtp(email, otp, expiresInMinutes);
   }
 
+  async sendAuthEventAlert(recipient: string, input: { event: 'registration' | 'login'; fullName: string; email: string; role: string; ip: string; userAgent: string; method: string; occurredAt: Date }) {
+    const label = input.event === 'registration' ? 'New registration' : 'Successful login';
+    const occurredAt = input.occurredAt.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Phnom_Penh' });
+    const safeName = this.escapeHtml(input.fullName);
+    const safeEmail = this.escapeHtml(input.email);
+    const safeRole = this.escapeHtml(input.role);
+    const safeMethod = this.escapeHtml(input.method);
+    const safeIp = this.escapeHtml(input.ip);
+    const safeTime = this.escapeHtml(occurredAt);
+    const safeUserAgent = this.escapeHtml(input.userAgent.slice(0, 500));
+    return this.sendEmail({
+      from: this.from,
+      to: recipient,
+      subject: `CampusFlow security alert: ${label}`,
+      text: `${label}\n\nName: ${input.fullName}\nEmail: ${input.email}\nRole: ${input.role}\nMethod: ${input.method}\nIP: ${input.ip}\nTime: ${occurredAt}\nDevice: ${input.userAgent}`,
+      html: `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;color:#142b49"><div style="padding:24px;border-radius:20px;background:linear-gradient(135deg,#102846,#236878);color:#fff"><h1 style="margin:0 0 8px">CampusFlow</h1><p style="margin:0;color:#c9f4e7">${label}</p></div><div style="padding:28px 4px"><p>A CampusFlow account event was detected.</p><div style="margin:20px 0;padding:18px;border-radius:14px;background:#eef4fb;line-height:1.8"><strong>Name:</strong> ${safeName}<br><strong>Email:</strong> ${safeEmail}<br><strong>Role:</strong> ${safeRole}<br><strong>Method:</strong> ${safeMethod}<br><strong>IP:</strong> ${safeIp}<br><strong>Time:</strong> ${safeTime}<br><strong>Device:</strong> ${safeUserAgent}</div><p style="color:#64748b">If this activity was not expected, review the account and rotate credentials immediately.</p></div></div>`,
+    });
+  }
+
   async sendCoursePaymentConfirmation(email: string, recipientName: string, details: { invoiceNumber: string; courseName?: string; amount: string; currency: string; paymentPlan?: string; billingPeriod?: string | null; paidAt?: Date | string | null }) {
     const safeName = this.escapeHtml(recipientName || 'Student');
     const safeInvoice = this.escapeHtml(details.invoiceNumber);
