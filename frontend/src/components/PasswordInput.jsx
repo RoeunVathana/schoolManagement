@@ -2,6 +2,7 @@ import { forwardRef, useState } from 'react';
 
 const PasswordInput = forwardRef(function PasswordInput({ className = '', showLabel = 'Show password', hideLabel = 'Hide password', ...props }, ref) {
   const [visible, setVisible] = useState(false);
+  const disabled = Boolean(props.disabled);
 
   return <div className="password-input-wrapper">
     <input {...props} ref={ref} type={visible ? 'text' : 'password'} className={className} />
@@ -9,6 +10,7 @@ const PasswordInput = forwardRef(function PasswordInput({ className = '', showLa
       type="button"
       className="password-input-toggle"
       onClick={() => setVisible((current) => !current)}
+      disabled={disabled}
       aria-label={visible ? hideLabel : showLabel}
       aria-pressed={visible}
       data-visible={visible}

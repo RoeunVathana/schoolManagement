@@ -4820,28 +4820,28 @@ a, button, input, textarea, select { max-width: 100%; }
 .password-input-wrapper {
   position: relative;
   min-width: 0;
+  display: block;
 }
 
 .password-input-wrapper > input {
   width: 100%;
-  padding-right: 3.35rem;
+  padding-right: 3.5rem;
 }
 
 .password-input-toggle {
   position: absolute;
   top: 50%;
-  right: .7rem;
+  right: .55rem;
   display: inline-flex;
-  width: 2.55rem;
-  height: 2.55rem;
+  width: 2.35rem;
+  height: 2.35rem;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgb(34 158 217 / .22);
-  border-radius: 1rem;
-  color: #176d8b;
-  background: linear-gradient(145deg, #f4fbff 0%, #e9f8f3 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .9), 0 5px 12px rgb(16 36 63 / .09);
-  backdrop-filter: blur(8px);
+  border: 1px solid var(--line-soft);
+  border-radius: .75rem;
+  color: var(--ink-muted);
+  background: var(--surface-muted);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .42), 0 3px 9px rgb(16 36 63 / .08);
   cursor: pointer;
   z-index: 2;
   touch-action: manipulation;
@@ -4850,25 +4850,29 @@ a, button, input, textarea, select { max-width: 100%; }
   transition: color .2s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease;
 }
 
+.password-input-wrapper:focus-within .password-input-toggle {
+  border-color: var(--accent-blue);
+}
+
 .password-input-toggle svg {
-  width: 1.24rem;
-  height: 1.24rem;
-  stroke-width: 2.2;
+  width: 1.15rem;
+  height: 1.15rem;
+  stroke-width: 2.15;
   transition: transform .2s ease;
 }
 
-.password-input-toggle:hover {
-  border-color: rgb(34 158 217 / .58);
-  color: #087fb7;
-  background: linear-gradient(145deg, #e6f7ff 0%, #dff8ef 100%);
-  box-shadow: 0 8px 16px rgb(34 158 217 / .18);
+.password-input-toggle:hover:not(:disabled) {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+  background: var(--surface-elevated);
+  box-shadow: 0 6px 14px rgb(22 137 187 / .16);
   transform: translateY(calc(-50% - 1px));
 }
 
 .password-input-toggle[data-visible='true'] {
-  border-color: rgb(16 151 119 / .55);
-  color: #087e65;
-  background: linear-gradient(145deg, #e4faf2 0%, #d8f5ee 100%);
+  border-color: var(--accent-mint);
+  color: var(--accent-mint);
+  background: rgb(98 201 165 / .14);
 }
 
 .password-input-toggle:hover svg,
@@ -4883,8 +4887,8 @@ a, button, input, textarea, select { max-width: 100%; }
   max-width: min(14rem, calc(100vw - 2rem));
   border-radius: .45rem;
   padding: .32rem .5rem;
-  color: #fff;
-  background: #10243f;
+  color: var(--surface-card);
+  background: var(--ink-strong);
   box-shadow: 0 6px 16px rgb(16 36 63 / .2);
   content: attr(data-tooltip);
   font-size: .68rem;
@@ -4906,14 +4910,21 @@ a, button, input, textarea, select { max-width: 100%; }
   transform: translateY(-50%) scale(.94);
 }
 
+.password-input-toggle:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
 .password-input-toggle:focus-visible {
-  outline: 3px solid rgb(34 158 217 / .3);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
-.dark .password-input-toggle { border-color: rgb(141 228 202 / .32); color: #bce8f2; background: linear-gradient(145deg, #1b3553 0%, #173f42 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 6px 14px rgb(0 0 0 / .2); }
-.dark .password-input-toggle:hover { border-color: rgb(141 228 202 / .7); color: #8de4ca; background: linear-gradient(145deg, #21476a 0%, #1d5a52 100%); box-shadow: 0 8px 18px rgb(0 0 0 / .28); }
-.dark .password-input-toggle[data-visible='true'] { border-color: rgb(141 228 202 / .72); color: #b4ffe9; background: linear-gradient(145deg, #1d5264 0%, #1b6457 100%); }
+@media (prefers-reduced-motion: reduce) {
+  .password-input-toggle,
+  .password-input-toggle svg,
+  .password-input-toggle::after { transition: none; }
+}
 
 /* Tablet/iPad layout: keep the desktop information density without letting
    profile controls and page headers compete for the same narrow row. */
