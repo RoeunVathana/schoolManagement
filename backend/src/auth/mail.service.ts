@@ -372,17 +372,18 @@ export class MailService {
     };
   }
 
-  private async verifyResendConnection() {
+  private verifyResendConnection() {
     const resend = this.resendConfig();
     if (!resend) throw new Error('RESEND_API_KEY is not configured');
-    const domainsUrl = new URL(resend.url);
-    domainsUrl.pathname = domainsUrl.pathname.replace(/\/emails\/?$/, '/domains') || '/domains';
-    const response = await fetch(domainsUrl, {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${resend.apiKey}` },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) throw Object.assign(new Error(`HTTPS mail provider returned ${response.status}`), { code: `HTTP_${response.status}` });
+    const endpoint = new URL(resend.url);
+
+    // Resend's `sending_access` keys can send mail but cannot read account
+    // resources such as /domains. Probing /domains here made a valid
+    // production key look unauthorized before any email was sent. The actual
+    // POST /emails request below is the authoritative provider check.
+    if (endpoint.protocol !== 'https:' || !endpoint.hostname || !endpoint.pathname.endsWith('/emails')) {
+      throw new Error('RESEND_API_URL must be an HTTPS Resend /emails endpoint');
+    }
   }
 
   private async sendViaResend(message: MailMessage) {
