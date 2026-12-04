@@ -151,6 +151,43 @@ import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get,
   @Get('me') @Roles(Role.STUDENT) async me(@CurrentUser() user: any, @Query() q: any) { const student = await this.prisma.student.findUniqueOrThrow({ where: { userId: user.id } }); return this.byStudent(student.id, q); }
   private async listRows(where: any, q: any, include: any = { course: true, student: { include: { user: { select: { fullName: true, email: true } } } } }) { const paged = q.page !== undefined || q.limit !== undefined; const { page, limit, skip } = pagination(q.page, q.limit); const [data, total] = await Promise.all([this.prisma.attendance.findMany({ where, skip: paged ? skip : undefined, take: paged ? limit : undefined, include, orderBy: { attendanceDate: 'desc' } }), paged ? this.prisma.attendance.count({ where }) : Promise.resolve(0)]); return paged ? paginationResult(data, total, page, limit) : data; }
   @Get('student/:studentId/summary') async summary(@Param('studentId') studentId: string) { const rows = await this.prisma.attendance.findMany({ where: { studentId } }); const present = rows.filter((r) => r.status === 'PRESENT').length; return { total: rows.length, present, absent: rows.filter((r) => r.status === 'ABSENT').length, late: rows.filter((r) => r.status === 'LATE').length, excused: rows.filter((r) => r.status === 'EXCUSED').length, percentage: rows.length ? Math.round((present / rows.length) * 100) : 0 }; }
-  @Patch(':id') @Roles(Role.ADMIN, Role.TEACHER) @Permissions('edit') async update(@Param('id') id: string, @Body() b: any, @CurrentUser() user: any) { const existing = await this.prisma.attendance.findUniqueOrThrow({ where: { id } }); await this.assertCourseAccess(existing.courseId, user); return this.prisma.attendance.update({ where: { id }, data: b }); }
+  @Patch(':id') @Roles(Role.ADMIN, Role.TEACHER) @Permissions('edit') async update(@Param('id') id: string, @Body() b: any, @CurrentUser() user: any) {
+    const existing = await this.prisma.attendance.findUniqueOrThrow({ where: { id } });
+    await this.assertCourseAccess(existing.courseId, user);
+
+    const courseId = String(b.courseId || existing.courseId).trim();
+    const studentId = String(b.studentId || existing.studentId).trim();
+    if (!courseId || !studentId) throw new BadRequestException('Course and student are required.');
+    await this.assertCourseAccess(courseId, user);
+
+    const attendanceDate = this.attendanceDay(
+      b.attendanceDate || existing.attendanceDate.toISOString().slice(0, 10),
+    );
+    const allowedStatuses = ['PRESENT', 'ABSENT', 'LATE', 'EXCUSED'];
+    const status = b.status || existing.status;
+    if (!allowedStatuses.includes(status)) throw new BadRequestException('Invalid attendance status.');
+
+    const duplicate = await this.prisma.attendance.findFirst({
+      where: {
+        courseId,
+        studentId,
+        attendanceDate,
+        NOT: { id },
+      },
+      select: { id: true },
+    });
+    if (duplicate) throw new BadRequestException('Attendance already exists for this student, course and date.');
+
+    return this.prisma.attendance.update({
+      where: { id },
+      data: {
+        courseId,
+        studentId,
+        attendanceDate,
+        status: status as any,
+        note: b.note === undefined ? existing.note : (b.note ? String(b.note).trim() : null),
+      },
+    });
+  }
   @Delete(':id') @Roles(Role.ADMIN, Role.TEACHER) @Permissions('delete') async remove(@Param('id') id: string, @CurrentUser() user: any) { const existing = await this.prisma.attendance.findUniqueOrThrow({ where: { id } }); await this.assertCourseAccess(existing.courseId, user); return this.prisma.attendance.delete({ where: { id }, select: { id: true } }); }
 }
