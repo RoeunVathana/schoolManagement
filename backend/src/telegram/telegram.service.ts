@@ -209,9 +209,27 @@ export class TelegramService {
   }
 
   async sendTestMessage() {
-    const sent = await this.sendMessage('<b>✅ CampusFlow notifications connected</b>\n<i>Your Telegram reports are ready.</i>');
-    if (!sent) throw new BadRequestException('Telegram notification could not be delivered. Check the bot token, chat ID and bot permissions.');
-    return { sent: true };
+    try {
+      const current = await this.resolveConfig();
+      if (!current.enabled) throw new BadRequestException('Telegram reports are disabled. Enable them before sending a test message.');
+      if (!current.botToken || !current.chatId) throw new BadRequestException('Telegram is not configured. Provide both the bot token and chat ID.');
+
+      const response = await fetch(`https://api.telegram.org/bot${current.botToken}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: current.chatId, text: '✅ CampusFlow notifications connected\nYour Telegram reports are ready.', disable_web_page_preview: true }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      const result: any = await response.json().catch(() => null);
+      if (!response.ok || !result?.ok) {
+        throw new BadRequestException(result?.description || `Telegram returned HTTP ${response.status}. Check the bot token, chat ID and bot permissions.`);
+      }
+      return { sent: true };
+    } catch (error) {
+      if (error instanceof BadRequestException) throw error;
+      this.logger.error(`Telegram test message failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+      throw new BadRequestException('Telegram test failed. Check the bot token, chat ID and bot permissions, then try again.');
+    }
   }
 
   async sendSecurityAlert(input: { ip: string; reason: string; method: string; path: string; requestId?: string; userAgent?: string; blockedUntil: Date }) {
