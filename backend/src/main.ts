@@ -22,6 +22,9 @@ function getAllowedOrigins(config: ConfigService, nodeEnv: string): string[] {
     config.get<string>('PUBLIC_APP_URL'),
     'https://campusflowlms.xyz',
     'https://www.campusflowlms.xyz',
+    // Free Vercel frontend deployment. Keep this exact origin rather than
+    // allowing every *.vercel.app preview domain.
+    'https://school-management-rho-amber.vercel.app',
     nodeEnv === 'production' ? 'https://campusflowlms.xyz' : 'http://localhost:5173',
     // Vite may bind to the IPv4 loopback address during local responsive
     // testing. Keep the browser origin equivalent to localhost so API calls
