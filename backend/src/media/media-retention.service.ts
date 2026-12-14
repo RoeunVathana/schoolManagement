@@ -46,6 +46,12 @@ export class MediaRetentionService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
+    const enabled = String(this.config.get('MEDIA_RETENTION_ENABLED', 'true')).trim().toLowerCase() === 'true';
+    if (!enabled) {
+      this.logger.log('Media retention scheduler is disabled for this runtime.');
+      return;
+    }
+
     const startDelay = this.number('MEDIA_RETENTION_START_DELAY_MS', 60_000, 0, 86_400_000);
     const intervalMs = this.number('MEDIA_RETENTION_CHECK_INTERVAL_HOURS', 24, 1, 720) * 60 * 60 * 1000;
     this.startTimer = setTimeout(() => {
