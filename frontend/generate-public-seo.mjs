@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const siteUrl = 'https://campusflowlms.xyz';
-const apiUrl = (process.env.VITE_API_URL || 'https://schoolmanagement-production-d78b.up.railway.app').replace(/\/$/, '');
+const apiUrl = (process.env.VITE_API_URL || 'https://api.campusflowlms.xyz').replace(/\/$/, '');
 const today = new Date().toISOString().slice(0, 10);
 const distDir = new URL('./dist/', import.meta.url);
 

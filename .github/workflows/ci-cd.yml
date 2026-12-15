@@ -19,7 +19,7 @@ env:
   # Keep CI aligned with the development and deployment runtime.
   NODE_VERSION: 22
   FRONTEND_URL: https://campusflowlms.xyz
-  BACKEND_URL: https://schoolmanagement-production-d78b.up.railway.app
+  BACKEND_URL: https://api.campusflowlms.xyz
 
 jobs:
   frontend:
@@ -41,6 +41,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Build frontend
         run: npm run build
@@ -67,6 +70,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Generate Prisma client
         run: npm run prisma:generate
