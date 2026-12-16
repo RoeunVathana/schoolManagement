@@ -24,6 +24,9 @@ const checks = [
   ['favicon link', /rel="icon"[^>]+type="image\/png"[^>]+href="\/campusflow-logo-square\.png"/i],
   ['organization schema', /"@type"\s*:\s*"Organization"/i],
   ['organization logo', /"logo"\s*:\s*"https:\/\/campusflowlms\.xyz\/campusflow-logo-square\.png"/i],
+  ['social logo', /property="og:image"[^>]+https:\/\/campusflowlms\.xyz\/campusflow-logo-square\.png/i],
+  ['social logo dimensions', /property="og:image:width"[^>]+512[\s\S]*property="og:image:height"[^>]+512/i],
+  ['twitter logo alt', /name="twitter:image:alt"[^>]+CampusFlow LMS logo/i],
   ['canonical link', /rel="canonical"[^>]+https:\/\/campusflowlms\.xyz\//i],
 ];
 

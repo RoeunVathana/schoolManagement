@@ -96,6 +96,10 @@ function coursePage(template, course) {
 function replaceBrandImage(template, image = `${siteUrl}/campusflow-logo-square.png`) {
   return template
     .replace(/<meta property="og:image"[^>]*>/i, `<meta property="og:image" content="${escapeHtml(image)}" />`)
+    .replace(/<meta property="og:image:secure_url"[^>]*>/i, `<meta property="og:image:secure_url" content="${escapeHtml(image)}" />`)
+    .replace(/<meta property="og:image:type"[^>]*>/i, '<meta property="og:image:type" content="image/png" />')
+    .replace(/<meta property="og:image:width"[^>]*>/i, '<meta property="og:image:width" content="512" />')
+    .replace(/<meta property="og:image:height"[^>]*>/i, '<meta property="og:image:height" content="512" />')
     .replace(/<meta property="og:image:alt"[^>]*>/i, '<meta property="og:image:alt" content="CampusFlow LMS logo" />')
     .replace(/<meta name="twitter:image"[^>]*>/i, `<meta name="twitter:image" content="${escapeHtml(image)}" />`);
 }
