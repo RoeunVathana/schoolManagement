@@ -112,12 +112,12 @@ jobs:
           cache-to: type=gha,mode=max
 
   production-smoke:
-    name: Verify Railway deployment
+    name: Verify RackNerd deployment
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    needs: [frontend, backend, production-image]
+    needs: [deploy-racknerd]
     runs-on: ubuntu-latest
     steps:
-      - name: Wait for Railway and verify public routes
+      - name: Verify public routes
         shell: bash
         run: |
           set -u
@@ -154,5 +154,63 @@ jobs:
             sleep 10
           done
 
-          echo "Production smoke checks failed after waiting for the Railway deployment."
+          echo "Production smoke checks failed after waiting for the RackNerd deployment."
           exit 1
+
+  deploy-racknerd:
+    name: Deploy to RackNerd VPS
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: [frontend, backend, production-image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - name: Deploy over SSH
+        env:
+          RACKNERD_HOST: ${{ secrets.RACKNERD_HOST }}
+          RACKNERD_USER: ${{ secrets.RACKNERD_USER }}
+          RACKNERD_SSH_KEY: ${{ secrets.RACKNERD_SSH_KEY }}
+          RACKNERD_KNOWN_HOSTS: ${{ secrets.RACKNERD_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          required_secrets=(RACKNERD_HOST RACKNERD_USER RACKNERD_SSH_KEY RACKNERD_KNOWN_HOSTS)
+          for secret_name in "${required_secrets[@]}"; do
+            if [ -z "${!secret_name:-}" ]; then
+              echo "Missing GitHub Actions secret: ${secret_name}" >&2
+              exit 1
+            fi
+          done
+
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$RACKNERD_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+          eval "$(ssh-agent -s)"
+          trap 'ssh-agent -k >/dev/null' EXIT
+          ssh-add <(printf '%s\n' "$RACKNERD_SSH_KEY")
+
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "${RACKNERD_USER}@${RACKNERD_HOST}" 'bash -se' <<'REMOTE'
+          set -Eeuo pipefail
+          cd /opt/campusflow
+
+          if ! git diff --quiet || ! git diff --cached --quiet; then
+            echo "Refusing deployment: /opt/campusflow has tracked code changes." >&2
+            git status --short
+            exit 1
+          fi
+
+          unexpected_untracked="$(git ls-files --others --exclude-standard | grep -Ev '^(docker-compose\.vps\.yml|\.env\.backup-[0-9]+|backend/\.env\.backup-[0-9]+|frontend/\.env\.production\.backup-[0-9]+|backups/)' || true)"
+          if [ -n "$unexpected_untracked" ]; then
+            echo "Refusing deployment: unexpected untracked files exist on /opt/campusflow." >&2
+            printf '%s\n' "$unexpected_untracked"
+            exit 1
+          fi
+
+          git fetch --prune origin main
+          git checkout main
+          git reset --hard origin/main
+          docker compose -f docker-compose.vps.yml --env-file .env up -d --build backend frontend
+          docker compose -f docker-compose.vps.yml --env-file .env ps
+          curl --fail --silent --show-error --max-time 20 http://127.0.0.1:3001/health/live >/dev/null
+          REMOTE
