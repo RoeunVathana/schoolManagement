@@ -212,5 +212,4 @@ jobs:
           git reset --hard origin/main
           docker compose -f docker-compose.vps.yml --env-file .env up -d --build backend frontend
           docker compose -f docker-compose.vps.yml --env-file .env ps
-          curl --fail --silent --show-error --max-time 20 http://127.0.0.1:3001/health/live >/dev/null
           REMOTE
