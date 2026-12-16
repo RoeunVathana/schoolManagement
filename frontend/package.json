@@ -5,6 +5,7 @@
   "type": "module",
   "overrides": {
     "@grpc/grpc-js": "^1.14.7",
+    "semver": "6.3.2",
     "websocket-driver": "^0.8.3",
     "websocket-extensions": "^0.3.0"
   },
@@ -29,6 +30,6 @@
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
-    "vite": "^6.0.5"
+    "vite": "^6.4.6"
   }
 }
