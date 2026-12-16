@@ -21,7 +21,7 @@ const checks = [
   ['site title', /<title>CampusFlow LMS/i],
   ['crawlable brand heading', /<h1>CampusFlow LMS[^<]*Practical Online Courses/i],
   ['crawlable domain link', /href="https:\/\/campusflowlms\.xyz\/"[^>]*>campusflowlms\.xyz/i],
-  ['favicon link', /rel="icon"[^>]+href="\/favicon\.ico"/i],
+  ['favicon link', /rel="icon"[^>]+type="image\/png"[^>]+href="\/campusflow-logo-square\.png"/i],
   ['organization schema', /"@type"\s*:\s*"Organization"/i],
   ['organization logo', /"logo"\s*:\s*"https:\/\/campusflowlms\.xyz\/campusflow-logo-square\.png"/i],
   ['canonical link', /rel="canonical"[^>]+https:\/\/campusflowlms\.xyz\//i],
