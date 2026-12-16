@@ -1,0 +1,15 @@
+[Unit]
+Description=CampusFlow production health monitor
+After=network-online.target docker.service nginx.service fail2ban.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/campusflow-monitor
+User=root
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=read-only
+ProtectSystem=full
+ReadWritePaths=/var/lib/campusflow-monitor
+

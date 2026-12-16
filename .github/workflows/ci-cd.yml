@@ -210,6 +210,16 @@ jobs:
           git fetch --prune origin main
           git checkout main
           git reset --hard origin/main
+          install -o root -g root -m 700 deploy/monitoring/campusflow-monitor.sh /usr/local/sbin/campusflow-monitor
+          install -o root -g root -m 644 deploy/monitoring/campusflow-monitor.service /etc/systemd/system/campusflow-monitor.service
+          install -o root -g root -m 644 deploy/monitoring/campusflow-monitor.timer /etc/systemd/system/campusflow-monitor.timer
+          install -d -o root -g root -m 700 /var/lib/campusflow-monitor
+          if [ ! -f /etc/campusflow-monitor.env ]; then
+            install -o root -g root -m 600 deploy/monitoring/campusflow-monitor.env.example /etc/campusflow-monitor.env
+          fi
+          bash -n /usr/local/sbin/campusflow-monitor
+          systemctl daemon-reload
+          systemctl enable --now campusflow-monitor.timer
           docker compose -f docker-compose.vps.yml --env-file .env up -d --build backend frontend
           docker compose -f docker-compose.vps.yml --env-file .env ps
           REMOTE
