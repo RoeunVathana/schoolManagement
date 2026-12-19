@@ -1,10 +1,33 @@
-/* The storefront selector is flag-only now; do not reserve space for the
-   removed EN/KH label or add horizontal padding around the control. */
+/* The storefront selector is flag-only now; give the remote flag a compact,
+   consistent hit area without bringing back the removed EN/KH label. */
 .site-public-navbar [data-language-menu] > .language-menu-trigger {
-  width: max-content !important;
+  width: 2.65rem !important;
   min-width: 0 !important;
-  padding-inline: 0 !important;
-  gap: .3rem !important;
+  min-height: 2.65rem !important;
+  height: 2.65rem !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border-color: transparent !important;
+  border-radius: .9rem !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* The flag is the language affordance. Keep the hit area, but remove the
+   second framed box so it sits cleanly beside the theme icon. */
+.site-public-navbar [data-language-menu] > .language-menu-trigger:hover,
+.site-public-navbar [data-language-menu] > .language-menu-trigger[aria-expanded="true"] {
+  border-color: transparent !important;
+  background: rgb(34 158 217 / .1) !important;
+  box-shadow: none !important;
+  transform: none;
+}
+
+.site-public-navbar [data-language-menu] .language-switcher-flag {
+  width: 1.7rem !important;
+  height: 1.15rem !important;
+  border-radius: .35rem !important;
+  box-shadow: 0 1px 5px rgb(16 36 63 / .16) !important;
 }
 
 /* Keep the compact control easy to tap without bringing back the wide
@@ -12,15 +35,11 @@
 @media (max-width: 767px) {
   .site-public-navbar [data-language-menu] > .language-menu-trigger {
     min-width: 2.75rem !important;
-    min-height: 2.65rem !important;
-    height: 2.65rem !important;
   }
 }
 
 @media (max-width: 420px) {
   .site-public-navbar [data-language-menu] > .language-menu-trigger {
     min-width: 2.6rem !important;
-    min-height: 2.55rem !important;
-    height: 2.55rem !important;
   }
 }
