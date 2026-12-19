@@ -44,6 +44,7 @@ export default function Dashboard() {
         </div>
         <div className="flex flex-wrap gap-3">
           <Link to="/student/courses" className="rounded-2xl bg-[#8de4ca] px-4 py-3 text-xs font-extrabold text-[#10243f] transition hover:-translate-y-0.5 hover:bg-[#a5f1dc]">{t('browseMyCourses')}</Link>
+          <Link to="/language-videos" className="rounded-2xl border border-[#8de4ca]/50 bg-[#1b3b5d] px-4 py-3 text-xs font-extrabold text-[#a5f1dc] transition hover:-translate-y-0.5 hover:bg-[#244b70]">{t('videoLessons')}</Link>
           <Link to="/student/homework" className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-xs font-bold text-white transition hover:-translate-y-0.5 hover:bg-white/15">{t('openHomework')}</Link>
         </div>
       </div>

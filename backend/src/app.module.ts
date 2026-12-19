@@ -7,6 +7,7 @@ import { StudentsModule } from './students/students.module';
 import { TeachersModule } from './teachers/teachers.module';
 import { CoursesModule } from './courses/courses.module';
 import { CourseMaterialsModule } from './course-materials/course-materials.module';
+import { VideoLessonsModule } from './video-lessons/video-lessons.module';
 import { CertificatesModule } from './certificates/certificates.module';
 import { TelegramModule } from './telegram/telegram.module';
 import { EnrollmentsModule } from './enrollments/enrollments.module';
@@ -56,6 +57,7 @@ import { SecurityModule } from './security/security.module';
     TeachersModule,
     CoursesModule,
     CourseMaterialsModule,
+    VideoLessonsModule,
     CertificatesModule,
     EnrollmentsModule,
     SchedulesModule,

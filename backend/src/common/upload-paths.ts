@@ -2,7 +2,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'path';
 
 export const MEDIA_FOLDERS = [
   'posts', 'stories', 'chat', 'groups', 'profiles', 'covers', 'courses',
-  'assignments', 'homework', 'exams', 'exam-submissions', 'course-materials', 'certificates',
+  'assignments', 'homework', 'exams', 'exam-submissions', 'course-materials', 'video-lessons', 'certificates',
 ] as const;
 export type MediaFolder = typeof MEDIA_FOLDERS[number];
 

@@ -20,6 +20,7 @@ const Courses = lazy(() => import('../pages/admin/Courses'));
 const Users = lazy(() => import('../pages/admin/Users'));
 const AdminSimple = lazy(() => import('../pages/admin/Simple'));
 const AdminLearningManagement = lazy(() => import('../pages/admin/LearningManagement'));
+const AdminVideoLessons = lazy(() => import('../pages/admin/VideoLessons'));
 const AdminCurriculum = lazy(() => import('../pages/admin/Curriculum'));
 const AdminTelegramSettings = lazy(() => import('../pages/admin/TelegramSettings'));
 const AdminMailSettings = lazy(() => import('../pages/admin/MailSettings'));
@@ -40,6 +41,7 @@ const StudentSimple = lazy(() => import('../pages/student/Simple'));
 const StudentCertificates = lazy(() => import('../pages/student/Certificates'));
 const Profile = lazy(() => import('../pages/profile/Profile'));
 const Storefront = lazy(() => import('../pages/storefront/Storefront'));
+const VideoLessonStore = lazy(() => import('../pages/storefront/VideoLessonStore'));
 const SubjectLibrary = lazy(() => import('../pages/storefront/SubjectLibrary'));
 const CourseReader = lazy(() => import('../pages/course/CourseReader'));
 const ProgrammingLab = lazy(() => import('../pages/lab/ProgrammingLab'));
@@ -72,6 +74,7 @@ export default function AppRoutes() {
     <Route path="/academy" element={<Navigate to="/course/html" replace />} />
     <Route path="/courses" element={<Storefront />} />
     <Route path="/courses/:id" element={<Storefront />} />
+    <Route path="/language-videos" element={<VideoLessonStore />} />
     <Route path="/about" element={<About />} />
     <Route path="/contact" element={<Contact />} />
     <Route path="/community/*" element={<CommunityLanding />} />
@@ -98,6 +101,7 @@ export default function AppRoutes() {
           <Route path="admin/community" element={<AdminCommunity />} />
           <Route path="admin/contact" element={<AdminContactMessages />} />
           <Route path="admin/materials" element={<AdminLearningManagement />} />
+          <Route path="admin/video-lessons" element={<AdminVideoLessons />} />
           <Route path="admin/assignments" element={<AdminLearningManagement />} />
           <Route path="admin/submissions" element={<AdminLearningManagement />} />
           <Route path="admin/exams" element={<AdminLearningManagement />} />

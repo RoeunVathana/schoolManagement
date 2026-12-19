@@ -16,6 +16,7 @@ export const dashboardLinks = {
 };
 
 dashboardLinks.ADMIN.splice(5, 0, ['curriculum', '/admin/curriculum', 'courses']);
+dashboardLinks.ADMIN.splice(6, 0, ['videoLessons', '/admin/video-lessons', 'materials']);
 
 const iconPaths = {
   dashboard: ['M4 4h6v6H4z', 'M14 4h6v6h-6z', 'M4 14h6v6H4z', 'M14 14h6v6h-6z'],

@@ -1,0 +1,169 @@
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Role, VideoLessonStatus } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { MediaStorageService } from '../media/media-storage.service';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
+import { Permissions } from '../common/decorators/permissions.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { videoLessonUpload } from '../common/upload.options';
+
+@ApiTags('video-lessons')
+@Controller('video-lessons')
+export class VideoLessonsController {
+  constructor(private readonly prisma: PrismaService, private readonly media: MediaStorageService) {}
+
+  private publicLesson(lesson: any, includeFile = false) {
+    return {
+      id: lesson.id,
+      title: lesson.title,
+      description: lesson.description,
+      language: lesson.language,
+      category: lesson.category,
+      price: lesson.price?.toString?.() ?? String(lesson.price),
+      currency: lesson.currency,
+      status: lesson.status,
+      originalName: lesson.originalName,
+      mimeType: lesson.mimeType,
+      fileSize: lesson.fileSize,
+      createdAt: lesson.createdAt,
+      updatedAt: lesson.updatedAt,
+      ...(includeFile ? { fileUrl: lesson.fileUrl } : {}),
+    };
+  }
+
+  private lessonData(body: any, partial = false) {
+    const has = (key: string) => Object.prototype.hasOwnProperty.call(body, key);
+    const data: any = {};
+    if (!partial || has('title')) {
+      const title = String(body.title || '').trim();
+      if (!title || title.length > 180) throw new BadRequestException('Enter a video lesson title up to 180 characters.');
+      data.title = title;
+    }
+    if (!partial || has('description')) data.description = body.description?.trim() || null;
+    if (!partial || has('language')) data.language = String(body.language || 'en').trim().toLowerCase().slice(0, 20) || 'en';
+    if (!partial || has('category')) data.category = String(body.category || 'language').trim().slice(0, 80) || 'language';
+    if (!partial || has('price')) {
+      const price = Number(body.price);
+      if (!Number.isFinite(price) || price <= 0) throw new BadRequestException('Video lesson price must be greater than zero.');
+      data.price = price;
+    }
+    if (!partial || has('currency')) {
+      const currency = String(body.currency || 'USD').trim().toUpperCase();
+      if (!['USD', 'KHR'].includes(currency)) throw new BadRequestException('Currency must be USD or KHR.');
+      data.currency = currency;
+    }
+    if (!partial || has('status')) {
+      const status = String(body.status || VideoLessonStatus.DRAFT).toUpperCase();
+      if (!Object.values(VideoLessonStatus).includes(status as VideoLessonStatus)) throw new BadRequestException('Choose Draft or Published.');
+      data.status = status;
+    }
+    return data;
+  }
+
+  @Get()
+  async listPublished() {
+    const lessons = await this.prisma.videoLesson.findMany({ where: { status: VideoLessonStatus.PUBLISHED }, orderBy: { createdAt: 'desc' } });
+    return lessons.map((lesson) => this.publicLesson(lesson));
+  }
+
+  @Get('admin')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  async listAdmin() {
+    const lessons = await this.prisma.videoLesson.findMany({ orderBy: { createdAt: 'desc' } });
+    return lessons.map((lesson) => this.publicLesson(lesson, true));
+  }
+
+  @Get('my')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.STUDENT, Role.CUSTOMER)
+  async myLessons(@CurrentUser() user: any) {
+    const student = await this.prisma.student.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
+    const purchases = await this.prisma.videoLessonPurchase.findMany({ where: { studentId: student.id, status: 'PAID' }, include: { videoLesson: true }, orderBy: { paidAt: 'desc' } });
+    return purchases.map((purchase) => ({ ...this.publicLesson(purchase.videoLesson, true), purchaseId: purchase.id, paidAt: purchase.paidAt }));
+  }
+
+  @Get(':id/access')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.STUDENT, Role.CUSTOMER)
+  async access(@Param('id') id: string, @CurrentUser() user: any) {
+    const lesson = await this.prisma.videoLesson.findUniqueOrThrow({ where: { id } });
+    if (user.role === Role.ADMIN) return this.publicLesson(lesson, true);
+    const student = await this.prisma.student.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
+    const purchase = await this.prisma.videoLessonPurchase.findUnique({ where: { videoLessonId_studentId: { videoLessonId: id, studentId: student.id } }, select: { status: true, paidAt: true } });
+    if (!purchase || purchase.status !== 'PAID') throw new ForbiddenException('Purchase this video lesson before watching it.');
+    return { ...this.publicLesson(lesson, true), paidAt: purchase.paidAt };
+  }
+
+  @Get(':id')
+  async getPublished(@Param('id') id: string) {
+    const lesson = await this.prisma.videoLesson.findFirstOrThrow({ where: { id, status: VideoLessonStatus.PUBLISHED } });
+    return this.publicLesson(lesson);
+  }
+
+  @Post('admin')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @Permissions('create')
+  @UseInterceptors(FileInterceptor('file', videoLessonUpload))
+  async create(@Body() body: any, @UploadedFile() file: Express.Multer.File | undefined) {
+    if (!file) throw new BadRequestException('Please select a video lesson file.');
+    const uploaded = await this.media.upload(file, 'video-lessons');
+    try {
+      return this.publicLesson(await this.prisma.videoLesson.create({ data: { ...this.lessonData(body), fileUrl: uploaded.url, originalName: file.originalname, mimeType: file.mimetype, fileSize: file.size } }), true);
+    } catch (error) {
+      await this.media.remove(uploaded.url);
+      throw error;
+    }
+  }
+
+  @Patch('admin/:id')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @Permissions('edit')
+  async update(@Param('id') id: string, @Body() body: any) {
+    await this.prisma.videoLesson.findUniqueOrThrow({ where: { id } });
+    return this.publicLesson(await this.prisma.videoLesson.update({ where: { id }, data: this.lessonData(body, true) }), true);
+  }
+
+  @Post('admin/:id/file')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @Permissions('edit')
+  @UseInterceptors(FileInterceptor('file', videoLessonUpload))
+  async replaceFile(@Param('id') id: string, @UploadedFile() file: Express.Multer.File | undefined) {
+    if (!file) throw new BadRequestException('Please select a replacement video lesson file.');
+    const lesson = await this.prisma.videoLesson.findUniqueOrThrow({ where: { id } });
+    const uploaded = await this.media.upload(file, 'video-lessons');
+    try {
+      const updated = await this.prisma.videoLesson.update({ where: { id }, data: { fileUrl: uploaded.url, originalName: file.originalname, mimeType: file.mimetype, fileSize: file.size } });
+      await this.media.remove(lesson.fileUrl);
+      return this.publicLesson(updated, true);
+    } catch (error) {
+      await this.media.remove(uploaded.url);
+      throw error;
+    }
+  }
+
+  @Delete('admin/:id')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @Permissions('delete')
+  async remove(@Param('id') id: string) {
+    const lesson = await this.prisma.videoLesson.findUniqueOrThrow({ where: { id } });
+    await this.prisma.videoLesson.delete({ where: { id } });
+    await this.media.remove(lesson.fileUrl);
+    return { id };
+  }
+}

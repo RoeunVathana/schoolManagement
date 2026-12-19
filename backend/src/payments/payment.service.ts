@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { CoursePaymentPlan, PaymentStatus, UserStatus } from '@prisma/client';
+import { CoursePaymentPlan, PaymentStatus, UserStatus, VideoLessonStatus } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { getCoursePricing } from '../common/course-pricing';
@@ -146,6 +146,49 @@ export class PaymentService {
     return this.toPublicCoursePayment(payment, { message });
   }
 
+  async createVideoLessonPayment(videoLessonId: string, userId: string, refresh = false) {
+    const student = await this.prisma.student.findUniqueOrThrow({ where: { userId }, select: { id: true } });
+    const lesson = await this.prisma.videoLesson.findFirst({ where: { id: videoLessonId, status: VideoLessonStatus.PUBLISHED } });
+    if (!lesson) throw new NotFoundException('This video lesson is not available for purchase.');
+    const amount = Number(lesson.price);
+    if (!Number.isFinite(amount) || amount <= 0) throw new BadRequestException('This video lesson has an invalid price.');
+    const existing = await this.prisma.videoLessonPurchase.findUnique({ where: { videoLessonId_studentId: { videoLessonId, studentId: student.id } }, include: { videoLesson: true } });
+    if (existing?.status === PaymentStatus.PAID) throw new ConflictException('You have already purchased this video lesson.');
+    if (!refresh && existing?.status === PaymentStatus.PENDING && existing.expiresAt > new Date() && this.isValidKhqr(existing.qrString)) return this.toPublicVideoLessonPayment(existing);
+
+    const currencyName = this.normalizedCurrency(lesson.currency);
+    const compactLessonId = lesson.id.replace(/[^A-Za-z0-9]/g, '').slice(-6);
+    const invoiceNumber = `VL-${compactLessonId}-${Date.now().toString().slice(-8)}-${randomUUID().slice(0, 4).toUpperCase()}`;
+    const settings = await this.bakong.resolve();
+    const expiresAt = this.paymentExpiry(settings);
+    const generated = this.generateKhqr({ amount, currencyName, invoiceNumber, expiresAt, purpose: `Video lesson ${lesson.title}`, terminalLabel: 'Video lesson' }, settings);
+    const paymentData = { invoiceNumber, publicToken: randomUUID(), qrString: generated.qr, md5Hash: generated.md5, amount, currency: currencyName, expiresAt, status: PaymentStatus.PENDING, paidAt: null, transactionHash: null, fromAccountId: null, toAccountId: null };
+    const payment = existing
+      ? await this.prisma.videoLessonPurchase.update({ where: { id: existing.id }, data: paymentData, include: { videoLesson: true } })
+      : await this.prisma.videoLessonPurchase.create({ data: { videoLessonId, studentId: student.id, ...paymentData }, include: { videoLesson: true } });
+    return this.toPublicVideoLessonPayment(payment);
+  }
+
+  async getVideoLessonPayment(publicToken: string, userId: string) {
+    return this.toPublicVideoLessonPayment(await this.expireVideoLessonIfNeeded(publicToken, userId));
+  }
+
+  async checkVideoLessonPayment(publicToken: string, userId: string) {
+    const payment = await this.expireVideoLessonIfNeeded(publicToken, userId);
+    if (payment.status !== PaymentStatus.PENDING) return this.toPublicVideoLessonPayment(payment);
+    const result = await this.checkBakong(payment.md5Hash);
+    if (!result.enabled) return this.toPublicVideoLessonPayment(payment, { verification: 'not_configured', message: 'Bakong verification is not configured yet. Please contact admin support.' });
+    if (result.rateLimited) return this.toPublicVideoLessonPayment(payment, { verification: 'rate_limited', message: result.message });
+    if (result.unavailable) return this.toPublicVideoLessonPayment(payment, { verification: 'unavailable', message: result.message || 'Payment verification is temporarily unavailable. Please contact admin support.' });
+    if (result.data) return this.confirmVideoLessonPayment(payment, result.data, result.config);
+    const message = result.message || 'Payment is still pending.';
+    if (/failed/i.test(message)) {
+      const failed = await this.prisma.videoLessonPurchase.update({ where: { id: payment.id }, data: { status: PaymentStatus.FAILED }, include: { videoLesson: true } });
+      return this.toPublicVideoLessonPayment(failed, { message });
+    }
+    return this.toPublicVideoLessonPayment(payment, { message });
+  }
+
   private generateKhqr(input: { amount: number; currencyName: string; invoiceNumber: string; expiresAt: Date; purpose: string; terminalLabel: string }, settings: BakongRuntimeConfig) {
     const accountId = settings.accountId;
     if (!accountId) throw new ServiceUnavailableException('KHQR payment is not configured. Please contact admin support.');
@@ -280,6 +323,35 @@ export class PaymentService {
     }
   }
 
+  private async confirmVideoLessonPayment(payment: any, transaction: any, settings: BakongRuntimeConfig) {
+    const validation = this.validateBakongTransaction(payment, transaction, settings);
+    if (validation.configurationError) return this.toPublicVideoLessonPayment(payment, { verification: 'not_configured', message: 'Bakong merchant verification is not configured. Please contact admin support.' });
+    if (!validation.valid) {
+      this.logger.warn(`Rejected video lesson payment ${payment.invoiceNumber}: ${validation.reason}`);
+      const result = await this.prisma.videoLessonPurchase.updateMany({ where: { id: payment.id, status: PaymentStatus.PENDING }, data: { status: PaymentStatus.FAILED } });
+      const failed = await this.prisma.videoLessonPurchase.findUniqueOrThrow({ where: { id: payment.id }, include: { videoLesson: true } });
+      return this.toPublicVideoLessonPayment(failed, { message: 'Payment details did not match this video lesson invoice.' });
+    }
+    const transactionHash = validation.transactionHash;
+    if (!transactionHash) throw new BadRequestException('Bakong returned an invalid transaction hash.');
+    try {
+      const result = await this.prisma.$transaction(async (tx) => {
+        const current = await tx.videoLessonPurchase.findUnique({ where: { id: payment.id }, include: { videoLesson: true } });
+        if (!current) throw new NotFoundException('Video lesson payment was not found.');
+        if (current.status !== PaymentStatus.PENDING) return { payment: current, newlyPaid: false };
+        await tx.paymentTransaction.create({ data: { transactionHash, paymentType: 'VIDEO_LESSON', paymentId: current.id } });
+        const updated = await tx.videoLessonPurchase.update({ where: { id: current.id }, data: { status: PaymentStatus.PAID, paidAt: new Date(), transactionHash, fromAccountId: validation.fromAccountId, toAccountId: validation.toAccountId }, include: { videoLesson: true } });
+        return { payment: updated, newlyPaid: true };
+      });
+      if (!result.newlyPaid) return this.toPublicVideoLessonPayment(result.payment);
+      this.logger.log(`Confirmed video lesson payment ${result.payment.invoiceNumber} (hash …${transactionHash.slice(-8)})`);
+      return this.toPublicVideoLessonPayment(result.payment, { message: 'Payment confirmed. The video lesson is now unlocked.' });
+    } catch (error) {
+      if (this.isUniqueConstraintError(error)) throw new ConflictException('This Bakong transaction has already been used.');
+      throw error;
+    }
+  }
+
   private validateBakongTransaction(payment: any, transaction: any, settings: BakongRuntimeConfig) {
     const configuredAccount = String(settings.accountId || '').trim();
     if (!configuredAccount) return { valid: false, configurationError: true, reason: 'BAKONG_ACCOUNT_ID is not configured.' };
@@ -361,6 +433,14 @@ export class PaymentService {
     return payment;
   }
 
+  private async expireVideoLessonIfNeeded(publicToken: string, userId: string) {
+    const payment = await this.prisma.videoLessonPurchase.findUnique({ where: { publicToken }, include: { videoLesson: true, student: { select: { userId: true } } } });
+    if (!payment) throw new NotFoundException('Video lesson payment was not found.');
+    if (payment.student.userId !== userId) throw new ForbiddenException('You can only view your own video lesson payment.');
+    if (payment.status === PaymentStatus.PENDING && payment.expiresAt <= new Date()) return this.prisma.videoLessonPurchase.update({ where: { id: payment.id }, data: { status: PaymentStatus.EXPIRED }, include: { videoLesson: true, student: { select: { userId: true } } } });
+    return payment;
+  }
+
   private toPublicPayment(payment: any, extra: Record<string, unknown> = {}) {
     return { id: payment.id, publicToken: payment.publicToken, invoiceNumber: payment.invoiceNumber, qrString: payment.qrString, amount: payment.amount.toString(), currency: payment.currency, status: payment.status, expiresAt: payment.expiresAt, paidAt: payment.paidAt, provider: 'KHQR', ...extra };
   }
@@ -368,5 +448,9 @@ export class PaymentService {
   private toPublicCoursePayment(payment: any, extra: Record<string, unknown> = {}) {
     const pricing = payment.course ? getCoursePricing(payment.course) : null;
     return { ...this.toPublicPayment(payment, extra), courseId: payment.courseId, courseName: payment.course?.courseName, courseCode: payment.course?.courseCode, paymentPlan: payment.paymentPlan || CoursePaymentPlan.FULL, billingPeriod: payment.billingPeriod || null, monthlyPaymentEnabled: payment.course?.monthlyPaymentEnabled ?? false, monthlyPrice: payment.course?.monthlyPrice?.toString() || null, fullCourseAmount: pricing?.salePrice?.toString() || null, paymentOpen: isCoursePaymentOpen(payment.course?.endDate, payment.course?.paymentEnabled) };
+  }
+
+  private toPublicVideoLessonPayment(payment: any, extra: Record<string, unknown> = {}) {
+    return { ...this.toPublicPayment(payment, extra), videoLessonId: payment.videoLessonId, courseName: payment.videoLesson?.title, videoLessonTitle: payment.videoLesson?.title, paymentPlan: CoursePaymentPlan.FULL, monthlyPaymentEnabled: false, fullCourseAmount: payment.amount?.toString?.() || String(payment.amount), paymentOpen: true };
   }
 }

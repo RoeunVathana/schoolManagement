@@ -12,6 +12,7 @@ const footerCopy = {
     support: "Support",
     platform: "Why CampusFlow",
     courses: "Browse courses",
+    videoLessons: "Language video lessons",
     lab: "Programming Lab",
     labLibrary: "Language Library",
     community: "Community",
@@ -36,6 +37,7 @@ const footerCopy = {
     support: "ការគាំទ្រ",
     platform: "ហេតុអ្វី CampusFlow",
     courses: "មើលវគ្គសិក្សា",
+    videoLessons: "វីដេអូមេរៀនភាសា",
     community: "សហគមន៍",
     about: "អំពី CampusFlow",
     faq: "សំណួរដែលសួរញឹកញាប់",
@@ -76,6 +78,7 @@ export default function SiteFooter() {
           <div className="site-footer-column">
             <h2>{copy.learn}</h2>
             <Link to="/courses#courses">{copy.courses}</Link>
+            <Link to="/language-videos">{copy.videoLessons}</Link>
             <Link to="/lab">{language === "km" ? "មន្ទីរពិសោធន៍កូដ" : copy.lab}</Link>
             <Link to="/lab/library">{language === "km" ? "បណ្ណាល័យភាសា" : copy.labLibrary}</Link>
             <Link to="/community">{copy.community}</Link>

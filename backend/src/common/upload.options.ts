@@ -101,6 +101,20 @@ export const courseMaterialUpload = {
   },
 };
 
+export const videoLessonUpload = {
+  storage: diskStorage({
+    destination: destinationFor('video-lessons'),
+    filename: secureFilename,
+  }),
+  limits: { fileSize: 500 * 1024 * 1024 },
+  fileFilter: (_req: unknown, file: Express.Multer.File, cb: (error: Error | null, acceptFile: boolean) => void) => {
+    const allowed = ['.mp4', '.webm', '.mov', '.m4v'];
+    const extension = extname(file.originalname).toLowerCase();
+    if (!file.mimetype.startsWith('video/') || !allowed.includes(extension)) return cb(new BadRequestException('Only MP4, WEBM, MOV and M4V video lessons are allowed.'), false);
+    cb(null, true);
+  },
+};
+
 export const certificateUpload = {
   storage: diskStorage({
     destination: destinationFor('certificates'),

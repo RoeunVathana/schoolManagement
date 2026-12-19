@@ -1,0 +1,82 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import api, { unwrap } from '../../api/axios';
+import BrandLogo from '../../components/BrandLogo';
+import CoursePayment from '../../components/CoursePayment';
+import LanguageSwitcher from '../../components/LanguageSwitcher';
+import Loading from '../../components/Loading';
+import SiteFooter from '../../components/SiteFooter';
+import SupportDock from '../../components/SupportDock';
+import ThemeSwitch from '../../components/ThemeSwitch';
+import { useAuth } from '../../hooks/useAuth';
+import { useLanguage } from '../../context/LanguageContext';
+
+const API_ORIGIN = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+const mediaUrl = (path) => path?.startsWith('http') ? path : `${API_ORIGIN}${path || ''}`;
+
+export default function VideoLessonStore() {
+  const { user } = useAuth();
+  const { language } = useLanguage();
+  const navigate = useNavigate();
+  const [lessons, setLessons] = useState([]);
+  const [ownedIds, setOwnedIds] = useState(new Set());
+  const [selected, setSelected] = useState(null);
+  const [access, setAccess] = useState(null);
+  const [payment, setPayment] = useState(null);
+  const [paymentError, setPaymentError] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const copy = language === 'km' ? { eyebrow: 'វីដេអូមេរៀនភាសា', title: 'រៀនភាសាតាមវីដេអូខ្លីៗ', body: 'ជ្រើសមេរៀន បង់ប្រាក់តាម KHQR ហើយចាប់ផ្តើមមើលភ្លាមៗ។', back: 'ទៅវគ្គសិក្សា', signIn: 'ចូលគណនីដើម្បីទិញ', buy: 'ទិញមេរៀន', watch: 'មើលមេរៀន', purchased: 'បានទិញហើយ', empty: 'មិនទាន់មានវីដេអូដែលបានផ្សព្វផ្សាយទេ។', locked: 'វីដេអូនេះនឹងបើកភ្លាមៗបន្ទាប់ពីការបង់ប្រាក់ត្រូវបានបញ្ជាក់។', ready: 'វីដេអូរបស់អ្នករួចរាល់ហើយ', studentOnly: 'សូមចូលជាសិស្ស ឬអតិថិជន ដើម្បីទិញមេរៀន។' } : { eyebrow: 'LANGUAGE VIDEO LESSONS', title: 'Learn languages one video at a time.', body: 'Choose a lesson, pay with KHQR, and start watching as soon as payment is confirmed.', back: 'Browse courses', signIn: 'Sign in to buy', buy: 'Buy lesson', watch: 'Watch lesson', purchased: 'Purchased', empty: 'No published video lessons yet.', locked: 'This video unlocks immediately after your payment is confirmed.', ready: 'Your video is ready', studentOnly: 'Sign in as a student or customer to buy a lesson.' };
+
+  const load = useCallback(async () => {
+    try {
+      setLessons(unwrap(await api.get('/video-lessons')) || []);
+      if (['STUDENT', 'CUSTOMER'].includes(user?.role)) {
+        const owned = unwrap(await api.get('/video-lessons/my')) || [];
+        setOwnedIds(new Set(owned.map((lesson) => lesson.id)));
+      } else setOwnedIds(new Set());
+    } catch (requestError) { setError(requestError.response?.data?.message || 'Could not load video lessons.'); }
+  }, [user?.id, user?.role]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const openLesson = async (lesson) => {
+    setSelected(lesson); setError(''); setAccess(null);
+    if (!ownedIds.has(lesson.id)) return;
+    try { setAccess(unwrap(await api.get(`/video-lessons/${lesson.id}/access`))); }
+    catch (requestError) { setError(requestError.response?.data?.message || 'Could not open this video.'); }
+  };
+
+  const buy = async (lesson) => {
+    if (!user) { navigate('/login/student', { state: { from: '/language-videos' } }); return; }
+    if (!['STUDENT', 'CUSTOMER'].includes(user.role)) { setError(copy.studentOnly); return; }
+    setBusy(lesson.id); setPaymentError('');
+    try { setPayment(unwrap(await api.post(`/payments/video-lesson/${lesson.id}`))); }
+    catch (requestError) { setPaymentError(requestError.response?.data?.message || 'Could not start payment.'); setPayment({ status: 'FAILED', courseName: lesson.title, amount: lesson.price, currency: lesson.currency, paymentPlan: 'FULL', monthlyPaymentEnabled: false }); }
+    finally { setBusy(''); }
+  };
+
+  const checkPayment = async () => {
+    if (!payment?.publicToken || checking) return;
+    setChecking(true); setPaymentError('');
+    try {
+      const next = unwrap(await api.post(`/payments/video-lesson/${payment.publicToken}/check`)); setPayment(next);
+      if (next.status === 'PAID') { const lesson = lessons.find((item) => item.id === next.videoLessonId); if (lesson) { setOwnedIds((current) => new Set([...current, lesson.id])); setSelected(lesson); setAccess(unwrap(await api.get(`/video-lessons/${lesson.id}/access`))); } }
+      else setPaymentError(next.message || 'Payment is still pending.');
+    } catch (requestError) { setPaymentError(requestError.response?.data?.message || 'Could not verify payment.'); }
+    finally { setChecking(false); }
+  };
+
+  useEffect(() => { if (!payment?.publicToken || payment.status !== 'PENDING') return undefined; const timer = window.setInterval(() => { if (!document.hidden && !checking) checkPayment(); }, 10000); return () => window.clearInterval(timer); }, [payment?.publicToken, payment?.status, checking]);
+  const closePayment = () => { const paid = payment?.status === 'PAID'; setPayment(null); setPaymentError(''); if (paid) load(); };
+
+  return <div className="min-h-screen bg-[radial-gradient(circle_at_0%_0%,rgba(141,228,202,.26),transparent_28%),radial-gradient(circle_at_100%_0%,rgba(34,158,217,.16),transparent_30%),#f7fbfe] text-ink dark:bg-[radial-gradient(circle_at_0%_0%,rgba(34,158,217,.17),transparent_25%),#071426] dark:text-white">
+    <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 px-4 py-3 backdrop-blur-xl dark:border-slate-700/70 dark:bg-[#0b1628]/85"><div className="mx-auto flex max-w-7xl items-center justify-between gap-3"><Link to="/" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm"><BrandLogo alt="CampusFlow" /></span><span className="text-lg font-extrabold tracking-tight">Campus<span className="text-[#229ed9]">Flow</span><small className="ml-2 hidden text-[10px] font-bold uppercase tracking-[.18em] text-slate-400 sm:inline">Language video store</small></span></Link><div className="flex items-center gap-2"><Link to="/courses" className="hidden rounded-xl px-3 py-2 text-xs font-extrabold text-slate-600 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 sm:inline-flex">{copy.back}</Link><LanguageSwitcher variant="public" /><ThemeSwitch /></div></div></header>
+    <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-14"><div className="max-w-3xl"><p className="text-[10px] font-black uppercase tracking-[.24em] text-coral">{copy.eyebrow}</p><h1 className="mt-3 text-4xl font-black leading-tight tracking-tight sm:text-5xl">{copy.title}</h1><p className="mt-4 max-w-2xl text-base leading-7 text-slate-500 dark:text-slate-300">{copy.body}</p></div>{error && <div role="alert" className="mt-6 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/30 dark:text-rose-200">{error}</div>}{lessons.length === 0 && !error ? <Loading label={language === 'km' ? 'កំពុងផ្ទុក...' : 'Loading video lessons...'} /> : lessons.length === 0 ? null : <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{lessons.map((lesson) => { const owned = ownedIds.has(lesson.id); return <article key={lesson.id} className="group overflow-hidden rounded-[1.6rem] border border-white/80 bg-white/90 shadow-[0_18px_45px_rgba(16,36,63,.09)] transition hover:-translate-y-1 hover:shadow-[0_24px_55px_rgba(16,36,63,.16)] dark:border-slate-700 dark:bg-[#111c30]"><button type="button" onClick={() => openLesson(lesson)} className="relative block aspect-video w-full overflow-hidden bg-[radial-gradient(circle_at_28%_28%,rgba(141,228,202,.55),transparent_12%),linear-gradient(135deg,#10243f,#1c4e6b)] text-left"><span className="absolute inset-0 bg-gradient-to-t from-[#10243f]/85 via-transparent to-transparent" /><span className="absolute bottom-4 left-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#8de4ca] text-lg font-black text-[#10243f] shadow-lg">▶</span>{owned && <span className="absolute right-4 top-4 rounded-full bg-emerald-100 px-3 py-1.5 text-[10px] font-black uppercase tracking-[.14em] text-emerald-800">{copy.purchased}</span>}</button><div className="p-5"><div className="flex items-start justify-between gap-3"><h2 className="text-xl font-extrabold leading-tight">{lesson.title}</h2><span className="shrink-0 rounded-full bg-[#effcf7] px-2.5 py-1.5 text-xs font-black text-[#17624e] dark:bg-emerald-950/50 dark:text-emerald-200">{lesson.price} {lesson.currency}</span></div><p className="mt-3 min-h-12 text-sm leading-6 text-slate-500 dark:text-slate-300">{lesson.description || copy.locked}</p><div className="mt-5 flex items-center justify-between gap-3"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-[.14em] text-slate-500 dark:bg-slate-800 dark:text-slate-300">{lesson.language}</span>{owned ? <button type="button" onClick={() => openLesson(lesson)} className="rounded-xl bg-[#10243f] px-4 py-2.5 text-xs font-extrabold text-white">{copy.watch} →</button> : <button type="button" disabled={busy === lesson.id} onClick={() => buy(lesson)} className="rounded-xl bg-[#229ed9] px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#168dcc] disabled:cursor-wait disabled:opacity-60">{busy === lesson.id ? '...' : user ? copy.buy : copy.signIn}</button>}</div></div></article>; })}</div>}
+    </main>
+    {selected && access && <div className="fixed inset-0 z-[180] flex items-center justify-center overflow-y-auto bg-slate-950/70 p-4 backdrop-blur-sm"><section className="w-full max-w-4xl overflow-hidden rounded-[1.6rem] bg-white shadow-2xl dark:bg-[#111c30]"><div className="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4 dark:border-slate-700"><div><p className="text-[10px] font-black uppercase tracking-[.16em] text-emerald-600">{copy.ready}</p><h2 className="mt-1 text-xl font-extrabold">{selected.title}</h2></div><button type="button" onClick={() => { setSelected(null); setAccess(null); }} className="flex h-9 w-9 items-center justify-center rounded-xl text-2xl text-slate-400 hover:bg-slate-100">×</button></div><div className="bg-black"><video controls autoPlay playsInline className="max-h-[70vh] w-full" src={mediaUrl(access.fileUrl)} /></div></section></div>}
+    {payment && <CoursePayment payment={payment} error={paymentError} onCheck={checkPayment} checkingPayment={checking} onClose={closePayment} />}
+    <SiteFooter /><SupportDock />
+  </div>;
+}

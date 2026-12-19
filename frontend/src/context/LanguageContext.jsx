@@ -14,6 +14,10 @@ const dictionary = {
   }
 };
 
+dictionary.en.videoLessons = 'Language videos';
+dictionary.km.videoLessons = 'វីដេអូមេរៀនភាសា';
+dictionary.en.videoLessonsHint = 'Sell and manage paid language videos.';
+dictionary.km.videoLessonsHint = 'លក់ និងគ្រប់គ្រងវីដេអូមេរៀនភាសា។';
 dictionary.en.curriculum = 'Curriculum';
 dictionary.en.curriculumPage = 'Manage programming languages, units and lessons.';
 dictionary.km.curriculum = 'កម្មវិធីសិក្សា';

@@ -33,4 +33,22 @@ export class PaymentsController {
   @ApiOperation({ summary: 'Verify a learner course payment with Bakong' })
   @Post('course/:token/check')
   checkCoursePayment(@Param('token') token: string, @CurrentUser() user: any) { return this.payments.checkCoursePayment(token, user.id); }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.STUDENT, Role.CUSTOMER)
+  @Post('video-lesson/:id')
+  createVideoLessonPayment(@Param('id') id: string, @CurrentUser() user: any) { return this.payments.createVideoLessonPayment(id, user.id); }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.STUDENT, Role.CUSTOMER)
+  @Get('video-lesson/:token')
+  getVideoLessonPayment(@Param('token') token: string, @CurrentUser() user: any) { return this.payments.getVideoLessonPayment(token, user.id); }
+
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.STUDENT, Role.CUSTOMER)
+  @Post('video-lesson/:token/check')
+  checkVideoLessonPayment(@Param('token') token: string, @CurrentUser() user: any) { return this.payments.checkVideoLessonPayment(token, user.id); }
 }
