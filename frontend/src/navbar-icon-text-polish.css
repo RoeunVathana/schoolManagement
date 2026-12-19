@@ -329,7 +329,7 @@
 /* A laptop at high Windows scaling may report a CSS width below 901px even
    though it has a mouse/trackpad and a wide physical screen. Treat that as a
    laptop layout, not a phone layout, and keep every route reachable. */
-@media (max-width: 900px) and (hover: hover) and (pointer: fine) {
+@media (min-width: 640px) and (max-width: 900px) {
   .site-public-navbar,
   .site-public-navbar.about-nav,
   .site-public-navbar.public-community-nav,
