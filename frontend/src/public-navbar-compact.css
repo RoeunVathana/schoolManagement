@@ -769,7 +769,7 @@ html:not(.dark) .site-public-navbar #storefront-mobile-menu nav a:hover {
 
 /* iPad and tablet navbar: keep the same compact control layout while giving
    the brand a little more breathing room than the phone breakpoint. */
-@media (min-width: 768px) and (max-width: 1023px) {
+@media (min-width: 768px) and (max-width: 1180px) {
   .site-public-navbar,
   .site-public-navbar.about-nav,
   .site-public-navbar.public-community-nav,
