@@ -444,6 +444,30 @@
   }
 }
 
+/* The programming lab has its own header.  Keep its CampusFlow route row
+   visible on the same scaled laptop widths as the public navbar instead of
+   leaving only the hamburger and the programming-subject bar. */
+@media (min-width: 1101px) and (max-width: 1536px) {
+  .programming-lab .lab-header-nav {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    gap: .2rem !important;
+    min-width: 0 !important;
+  }
+
+  .programming-lab .lab-header-nav a {
+    gap: .2rem !important;
+    padding: .3rem .28rem !important;
+    font-size: .76rem !important;
+  }
+
+  .programming-lab .lab-header-nav .public-nav-icon {
+    width: .76rem !important;
+    height: .76rem !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .public-nav-icon,
   .app-navbar button,
