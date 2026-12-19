@@ -448,6 +448,44 @@
    visible on the same scaled laptop widths as the public navbar instead of
    leaving only the hamburger and the programming-subject bar. */
 @media (min-width: 1101px) and (max-width: 1536px) {
+  .site-public-navbar .about-nav-links,
+  .site-public-navbar .public-community-nav-links,
+  .site-public-navbar .storefront-main-nav,
+  .site-public-navbar > .storefront-mobile-header > nav {
+    gap: .42rem !important;
+    font-size: .88rem !important;
+  }
+
+  .site-public-navbar .about-nav-links a,
+  .site-public-navbar .public-community-nav-links a,
+  .site-public-navbar .storefront-main-nav a,
+  .site-public-navbar > .storefront-mobile-header > nav a {
+    min-height: 2.6rem !important;
+    gap: .3rem !important;
+    padding: .34rem .28rem !important;
+  }
+
+  .site-public-navbar nav a > .public-nav-icon {
+    width: 1rem !important;
+    height: 1rem !important;
+    flex-basis: 1rem !important;
+  }
+
+  .site-public-navbar .about-nav-actions > *,
+  .site-public-navbar .public-community-nav-actions > *,
+  .site-public-navbar > .storefront-mobile-header > .hidden.items-center > * {
+    min-height: 2.65rem !important;
+    padding-inline: .6rem !important;
+    font-size: .78rem !important;
+  }
+
+  .site-public-navbar .theme-switch,
+  .site-public-navbar [data-language-menu] > .language-menu-trigger,
+  .site-public-navbar .language-switcher-public .language-switcher-trigger {
+    width: 2.65rem !important;
+    min-width: 2.65rem !important;
+  }
+
   .programming-lab .lab-header-nav {
     display: flex !important;
     flex: 1 1 auto !important;
