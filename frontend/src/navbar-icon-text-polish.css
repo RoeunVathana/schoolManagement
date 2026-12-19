@@ -230,7 +230,7 @@
 /* Show the complete route row on laptop-sized CSS viewports. Windows display
    scaling can put a laptop below the usual lg breakpoint, so keep the full
    navigation visible and tighten only its spacing in this range. */
-@media (min-width: 901px) and (max-width: 1180px) {
+@media (min-width: 901px) and (max-width: 1536px) {
   .site-public-navbar,
   .site-public-navbar.about-nav,
   .site-public-navbar.public-community-nav,
@@ -329,7 +329,7 @@
 /* A laptop at high Windows scaling may report a CSS width below 901px even
    though it has a mouse/trackpad and a wide physical screen. Treat that as a
    laptop layout, not a phone layout, and keep every route reachable. */
-@media (min-width: 640px) and (max-width: 900px) {
+@media (min-width: 400px) and (max-width: 900px) {
   .site-public-navbar,
   .site-public-navbar.about-nav,
   .site-public-navbar.public-community-nav,
