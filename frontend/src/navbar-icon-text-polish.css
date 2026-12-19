@@ -52,7 +52,7 @@
 .site-public-navbar .public-community-nav-links,
 .site-public-navbar .storefront-main-nav,
 .lab-header-nav {
-  font-size: .78rem !important;
+  font-size: .86rem !important;
   font-weight: 850 !important;
 }
 
@@ -60,19 +60,8 @@
 .site-public-navbar .public-community-nav-links a,
 .site-public-navbar .storefront-main-nav a,
 .lab-header-nav a {
-  min-height: 2.4rem;
-  padding: .35rem .25rem !important;
-}
-
-.site-public-navbar .storefront-main-nav a.is-active {
-  border-radius: .7rem;
-  color: #176a85 !important;
-  background: #e8f5fb !important;
-}
-
-.dark .site-public-navbar .storefront-main-nav a.is-active {
-  color: #a5f1dc !important;
-  background: #173d4d !important;
+  min-height: 2.5rem;
+  padding-inline: .5rem !important;
 }
 
 .site-public-navbar .about-nav-actions,
