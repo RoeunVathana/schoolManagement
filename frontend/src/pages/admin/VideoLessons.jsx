@@ -8,6 +8,7 @@ import { useLanguage } from '../../context/LanguageContext';
 
 const emptyForm = { title: '', description: '', language: 'en', category: 'language', price: '1.00', currency: 'USD', status: 'DRAFT', file: null, cover: null };
 const API_ORIGIN = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+const MAX_VIDEO_SIZE_BYTES = 500 * 1024 * 1024;
 const mediaUrl = (path) => path?.startsWith('http') ? path : `${API_ORIGIN}${path || ''}`;
 
 function Field({ label, children, className = '' }) {
@@ -65,6 +66,10 @@ export default function VideoLessons() {
   const submit = async (event) => {
     event.preventDefault();
     if (!editing && !form.file) { setError(language === 'km' ? 'សូមជ្រើសវីដេអូ។' : 'Please choose a video file.'); return; }
+    if (form.file && form.file.size > MAX_VIDEO_SIZE_BYTES) {
+      setError(language === 'km' ? 'វីដេអូត្រូវតែមានទំហំមិនលើស 500MB។' : 'Video must be 500 MB or smaller.');
+      return;
+    }
     setBusy(true); setError('');
     try {
       const payload = { title: form.title, description: form.description, language: form.language, category: form.category, price: form.price, currency: form.currency, status: form.status };

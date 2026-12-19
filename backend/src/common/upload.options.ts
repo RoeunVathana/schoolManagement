@@ -5,6 +5,8 @@ import { mkdirSync } from 'fs';
 import { randomUUID } from 'crypto';
 import { MediaFolder, uploadsRoot } from './upload-paths';
 
+export const MAX_VIDEO_LESSON_SIZE_BYTES = 500 * 1024 * 1024;
+
 const destinationFor = (folder: MediaFolder) =>
   (_req: unknown, _file: Express.Multer.File, cb: (error: Error | null, destination: string) => void) => {
     const destination = join(uploadsRoot(), folder);
@@ -106,7 +108,7 @@ export const videoLessonUpload = {
     destination: destinationFor('video-lessons'),
     filename: secureFilename,
   }),
-  limits: { fileSize: 500 * 1024 * 1024 },
+  limits: { fileSize: MAX_VIDEO_LESSON_SIZE_BYTES },
   fileFilter: (_req: unknown, file: Express.Multer.File, cb: (error: Error | null, acceptFile: boolean) => void) => {
     const allowed = ['.mp4', '.webm', '.mov', '.m4v'];
     const extension = extname(file.originalname).toLowerCase();
@@ -122,7 +124,7 @@ export const videoLessonWithCoverUpload = {
     },
     filename: secureFilename,
   }),
-  limits: { fileSize: 500 * 1024 * 1024 },
+  limits: { fileSize: MAX_VIDEO_LESSON_SIZE_BYTES },
   fileFilter: (_req: unknown, file: Express.Multer.File, cb: (error: Error | null, acceptFile: boolean) => void) => {
     const extension = extname(file.originalname).toLowerCase();
     if (file.fieldname === 'cover') {
