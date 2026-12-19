@@ -496,13 +496,13 @@
 
   .programming-lab .lab-header-nav a {
     gap: .2rem !important;
-    padding: .3rem .28rem !important;
-    font-size: .76rem !important;
+    padding: .35rem .32rem !important;
+    font-size: .9rem !important;
   }
 
   .programming-lab .lab-header-nav .public-nav-icon {
-    width: .76rem !important;
-    height: .76rem !important;
+    width: .95rem !important;
+    height: .95rem !important;
   }
 
   /* Course Reader: keep the route links in the header on a laptop.  The
@@ -532,15 +532,15 @@
   .course-reader-nav a,
   .course-reader-nav.is-open a {
     gap: .25rem !important;
-    padding: .35rem .3rem !important;
+    padding: .35rem .32rem !important;
     border-radius: .55rem !important;
-    font-size: .82rem !important;
+    font-size: .9rem !important;
     white-space: nowrap !important;
   }
 
   .course-reader-nav .public-nav-icon {
-    width: .9rem !important;
-    height: .9rem !important;
+    width: .98rem !important;
+    height: .98rem !important;
   }
 
   .course-mobile-nav-action {
