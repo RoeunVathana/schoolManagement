@@ -326,6 +326,124 @@
   }
 }
 
+/* A laptop at high Windows scaling may report a CSS width below 901px even
+   though it has a mouse/trackpad and a wide physical screen. Treat that as a
+   laptop layout, not a phone layout, and keep every route reachable. */
+@media (max-width: 900px) and (hover: hover) and (pointer: fine) {
+  .site-public-navbar,
+  .site-public-navbar.about-nav,
+  .site-public-navbar.public-community-nav,
+  .site-public-navbar.storefront-public-navbar {
+    display: flex !important;
+    min-height: 4.5rem !important;
+    height: 4.5rem !important;
+    align-items: center !important;
+    padding: .35rem .5rem !important;
+  }
+
+  .site-public-navbar > .about-nav-inner,
+  .site-public-navbar > .storefront-public-nav-inner,
+  .site-public-navbar > .storefront-mobile-header {
+    display: flex !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    align-items: center !important;
+    gap: .25rem !important;
+    padding: 0 !important;
+  }
+
+  .site-public-navbar .about-nav-links,
+  .site-public-navbar .public-community-nav-links,
+  .site-public-navbar > .storefront-mobile-header > nav,
+  .site-public-navbar .about-nav-actions,
+  .site-public-navbar .public-community-nav-actions,
+  .site-public-navbar > .storefront-mobile-header > .hidden.items-center {
+    display: flex !important;
+  }
+
+  .site-public-navbar .about-mobile-controls,
+  .site-public-navbar .about-mobile-toggle,
+  .site-public-navbar .public-community-nav-menu-button,
+  .site-public-navbar .storefront-mobile-menu-button,
+  .site-public-navbar > .storefront-mobile-header > .flex.items-center.gap-2,
+  .site-public-navbar .about-mobile-menu,
+  .site-public-navbar .public-community-mobile-menu,
+  .site-public-navbar #storefront-mobile-menu {
+    display: none !important;
+  }
+
+  .site-public-navbar .about-nav-links,
+  .site-public-navbar .public-community-nav-links,
+  .site-public-navbar .storefront-main-nav,
+  .site-public-navbar > .storefront-mobile-header > nav {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    gap: .18rem !important;
+    font-size: .56rem !important;
+  }
+
+  .site-public-navbar .about-nav-links a,
+  .site-public-navbar .public-community-nav-links a,
+  .site-public-navbar .storefront-main-nav a,
+  .site-public-navbar > .storefront-mobile-header > nav a {
+    min-height: 2rem !important;
+    gap: .14rem !important;
+    padding: .2rem .08rem !important;
+  }
+
+  .site-public-navbar nav a > .public-nav-icon {
+    width: .72rem !important;
+    height: .72rem !important;
+    flex-basis: .72rem !important;
+  }
+
+  .site-public-navbar .about-nav-actions,
+  .site-public-navbar .public-community-nav-actions,
+  .site-public-navbar > .storefront-mobile-header > .hidden.items-center {
+    flex: 0 0 auto !important;
+    gap: .18rem !important;
+  }
+
+  .site-public-navbar .about-nav-actions > *,
+  .site-public-navbar .public-community-nav-actions > *,
+  .site-public-navbar > .storefront-mobile-header > .hidden.items-center > * {
+    min-height: 2.2rem !important;
+    padding-inline: .3rem !important;
+    font-size: .56rem !important;
+  }
+
+  .site-public-navbar .theme-switch,
+  .site-public-navbar [data-language-menu] > .language-menu-trigger,
+  .site-public-navbar .language-switcher-public .language-switcher-trigger {
+    width: 2.2rem !important;
+    min-width: 2.2rem !important;
+    padding: 0 !important;
+  }
+
+  .site-public-navbar .about-brand-mark,
+  .site-public-navbar .public-community-logo,
+  .site-public-navbar > .storefront-mobile-header > a > span:first-child {
+    width: 2.45rem !important;
+    min-width: 2.45rem !important;
+    height: 2.45rem !important;
+    flex-basis: 2.45rem !important;
+  }
+
+  .site-public-navbar .about-brand strong,
+  .site-public-navbar .public-community-brand strong,
+  .site-public-navbar > .storefront-mobile-header > a > span:last-child > span:first-child {
+    font-size: .82rem !important;
+  }
+
+  .site-public-navbar .about-brand small,
+  .site-public-navbar .public-community-brand small,
+  .site-public-navbar > .storefront-mobile-header > a > span:last-child > span:last-child {
+    display: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .public-nav-icon,
   .app-navbar button,
