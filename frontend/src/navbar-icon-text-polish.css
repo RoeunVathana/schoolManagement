@@ -227,6 +227,105 @@
   }
 }
 
+/* Show the complete route row on laptop-sized CSS viewports. Windows display
+   scaling can put a laptop below the usual lg breakpoint, so keep the full
+   navigation visible and tighten only its spacing in this range. */
+@media (min-width: 901px) and (max-width: 1180px) {
+  .site-public-navbar,
+  .site-public-navbar.about-nav,
+  .site-public-navbar.public-community-nav,
+  .site-public-navbar.storefront-public-navbar {
+    display: flex !important;
+    min-height: 4.75rem !important;
+    height: 4.75rem !important;
+    align-items: center !important;
+    padding: .45rem .7rem !important;
+  }
+
+  .site-public-navbar > .about-nav-inner,
+  .site-public-navbar > .storefront-public-nav-inner,
+  .site-public-navbar > .storefront-mobile-header {
+    display: flex !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    align-items: center !important;
+    gap: .45rem !important;
+    padding: 0 !important;
+  }
+
+  .site-public-navbar .about-nav-links,
+  .site-public-navbar .public-community-nav-links,
+  .site-public-navbar > .storefront-mobile-header > nav,
+  .site-public-navbar .about-nav-actions,
+  .site-public-navbar .public-community-nav-actions,
+  .site-public-navbar > .storefront-mobile-header > .hidden.items-center {
+    display: flex !important;
+  }
+
+  .site-public-navbar .about-mobile-controls,
+  .site-public-navbar .about-mobile-toggle,
+  .site-public-navbar .public-community-nav-menu-button,
+  .site-public-navbar .storefront-mobile-menu-button,
+  .site-public-navbar > .storefront-mobile-header > .flex.items-center.gap-2 {
+    display: none !important;
+  }
+
+  .site-public-navbar .about-nav-links,
+  .site-public-navbar .public-community-nav-links,
+  .site-public-navbar .storefront-main-nav,
+  .site-public-navbar > .storefront-mobile-header > nav {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    gap: .48rem !important;
+    font-size: .72rem !important;
+  }
+
+  .site-public-navbar .about-nav-links a,
+  .site-public-navbar .public-community-nav-links a,
+  .site-public-navbar .storefront-main-nav a,
+  .site-public-navbar > .storefront-mobile-header > nav a {
+    min-height: 2.35rem !important;
+    gap: .25rem !important;
+    padding: .3rem .18rem !important;
+  }
+
+  .site-public-navbar nav a > .public-nav-icon {
+    width: .9rem !important;
+    height: .9rem !important;
+    flex-basis: .9rem !important;
+  }
+
+  .site-public-navbar .about-nav-actions,
+  .site-public-navbar .public-community-nav-actions,
+  .site-public-navbar > .storefront-mobile-header > .hidden.items-center {
+    flex: 0 0 auto !important;
+    gap: .3rem !important;
+  }
+
+  .site-public-navbar .about-nav-actions > *,
+  .site-public-navbar .public-community-nav-actions > *,
+  .site-public-navbar > .storefront-mobile-header > .hidden.items-center > * {
+    min-height: 2.45rem !important;
+    padding-inline: .55rem !important;
+    font-size: .68rem !important;
+  }
+
+  .site-public-navbar .theme-switch {
+    width: 2.45rem !important;
+    min-width: 2.45rem !important;
+    padding: 0 !important;
+  }
+
+  .site-public-navbar [data-language-menu] > .language-menu-trigger,
+  .site-public-navbar .language-switcher-public .language-switcher-trigger {
+    width: 2.45rem !important;
+    min-width: 2.45rem !important;
+    padding: 0 !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .public-nav-icon,
   .app-navbar button,
