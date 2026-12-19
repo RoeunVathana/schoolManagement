@@ -39,7 +39,18 @@ export default function VideoLessons() {
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
-    try { setLessons(unwrap(await api.get('/video-lessons/admin')) || []); }
+    try {
+      let response;
+      try {
+        response = await api.get('/video-lessons/admin');
+      } catch (requestError) {
+        const status = requestError.response?.status;
+        if (status && status < 500) throw requestError;
+        await new Promise((resolve) => window.setTimeout(resolve, 800));
+        response = await api.get('/video-lessons/admin');
+      }
+      setLessons(unwrap(response) || []);
+    }
     catch (requestError) { setError(requestError.response?.data?.message || 'Could not load video lessons.'); }
     finally { setLoading(false); }
   }, []);
