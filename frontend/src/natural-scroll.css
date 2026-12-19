@@ -299,6 +299,45 @@ body,
   will-change: auto !important;
 }
 
+/* Mobile browsers can otherwise keep a nested shell as the gesture target
+   when a page has a tall form or a full-width public section. Make the
+   document the single vertical scroll owner at phone/tablet widths. */
+@media (max-width: 1023px) {
+  html,
+  body {
+    min-height: 100%;
+    overflow-y: auto !important;
+    overscroll-behavior-y: auto !important;
+  }
+
+  body {
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+
+  #root,
+  .app-shell:not(.app-shell-chat),
+  .app-shell:not(.app-shell-chat) .app-shell-content,
+  .app-shell:not(.app-shell-chat) .app-main,
+  .storefront,
+  .storefront > main,
+  .auth-background,
+  .auth-layout,
+  .public-community-page {
+    height: auto !important;
+    max-height: none !important;
+    min-height: 100%;
+    overflow-y: visible !important;
+    touch-action: pan-y;
+  }
+
+  .site-welcome-overlay,
+  .site-welcome-panel {
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 /* The technology rail is a self-contained marquee, not page-scroll motion.
    Keep it moving while the rest of the site uses native scrolling. */
 .technology-rail-track {
