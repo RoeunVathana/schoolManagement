@@ -1,5 +1,5 @@
-import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, UploadedFile, UploadedFiles, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Role, VideoLessonStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -9,7 +9,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { videoLessonUpload } from '../common/upload.options';
+import { coverImageUpload, videoLessonWithCoverUpload, videoLessonUpload } from '../common/upload.options';
 
 @ApiTags('video-lessons')
 @Controller('video-lessons')
@@ -23,6 +23,7 @@ export class VideoLessonsController {
       description: lesson.description,
       language: lesson.language,
       category: lesson.category,
+      coverUrl: lesson.coverUrl,
       price: lesson.price?.toString?.() ?? String(lesson.price),
       currency: lesson.currency,
       status: lesson.status,
@@ -113,14 +114,19 @@ export class VideoLessonsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   @Permissions('create')
-  @UseInterceptors(FileInterceptor('file', videoLessonUpload))
-  async create(@Body() body: any, @UploadedFile() file: Express.Multer.File | undefined) {
+  @UseInterceptors(FileFieldsInterceptor([{ name: 'file', maxCount: 1 }, { name: 'cover', maxCount: 1 }], videoLessonWithCoverUpload))
+  async create(@Body() body: any, @UploadedFiles() files?: { file?: Express.Multer.File[]; cover?: Express.Multer.File[] }) {
+    const file = files?.file?.[0];
+    const cover = files?.cover?.[0];
     if (!file) throw new BadRequestException('Please select a video lesson file.');
     const uploaded = await this.media.upload(file, 'video-lessons');
+    let uploadedCover: { url: string } | undefined;
     try {
-      return this.publicLesson(await this.prisma.videoLesson.create({ data: { ...this.lessonData(body), fileUrl: uploaded.url, originalName: file.originalname, mimeType: file.mimetype, fileSize: file.size } }), true);
+      if (cover) uploadedCover = await this.media.upload(cover, 'covers');
+      return this.publicLesson(await this.prisma.videoLesson.create({ data: { ...this.lessonData(body), coverUrl: uploadedCover?.url || null, fileUrl: uploaded.url, originalName: file.originalname, mimeType: file.mimetype, fileSize: file.size } }), true);
     } catch (error) {
       await this.media.remove(uploaded.url);
+      await this.media.remove(uploadedCover?.url);
       throw error;
     }
   }
@@ -155,6 +161,26 @@ export class VideoLessonsController {
     }
   }
 
+  @Post('admin/:id/cover')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @Permissions('edit')
+  @UseInterceptors(FileInterceptor('cover', coverImageUpload))
+  async replaceCover(@Param('id') id: string, @UploadedFile() file: Express.Multer.File | undefined) {
+    if (!file) throw new BadRequestException('Please select a cover image.');
+    const lesson = await this.prisma.videoLesson.findUniqueOrThrow({ where: { id } });
+    const uploaded = await this.media.upload(file, 'covers');
+    try {
+      const updated = await this.prisma.videoLesson.update({ where: { id }, data: { coverUrl: uploaded.url } });
+      await this.media.remove(lesson.coverUrl);
+      return this.publicLesson(updated, true);
+    } catch (error) {
+      await this.media.remove(uploaded.url);
+      throw error;
+    }
+  }
+
   @Delete('admin/:id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -164,6 +190,7 @@ export class VideoLessonsController {
     const lesson = await this.prisma.videoLesson.findUniqueOrThrow({ where: { id } });
     await this.prisma.videoLesson.delete({ where: { id } });
     await this.media.remove(lesson.fileUrl);
+    await this.media.remove(lesson.coverUrl);
     return { id };
   }
 }

@@ -504,6 +504,48 @@
     width: .76rem !important;
     height: .76rem !important;
   }
+
+  /* Course Reader: keep the route links in the header on a laptop.  The
+     mobile drawer remains available below this range, but must not become a
+     full-width overlay when a scaled laptop reports a tablet-sized viewport. */
+  .course-reader-nav,
+  .course-reader-nav.is-open {
+    display: flex !important;
+    position: static !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 1 1 auto !important;
+    gap: .3rem !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    grid-template-columns: none !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    z-index: auto !important;
+  }
+
+  .course-reader-nav a,
+  .course-reader-nav.is-open a {
+    gap: .25rem !important;
+    padding: .35rem .3rem !important;
+    border-radius: .55rem !important;
+    font-size: .82rem !important;
+    white-space: nowrap !important;
+  }
+
+  .course-reader-nav .public-nav-icon {
+    width: .9rem !important;
+    height: .9rem !important;
+  }
+
+  .course-mobile-nav-action {
+    display: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

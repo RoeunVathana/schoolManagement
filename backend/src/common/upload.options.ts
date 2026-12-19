@@ -115,6 +115,27 @@ export const videoLessonUpload = {
   },
 };
 
+export const videoLessonWithCoverUpload = {
+  storage: diskStorage({
+    destination: (req: unknown, file: Express.Multer.File, cb: (error: Error | null, destination: string) => void) => {
+      destinationFor(file.fieldname === 'cover' ? 'covers' : 'video-lessons')(req, file, cb);
+    },
+    filename: secureFilename,
+  }),
+  limits: { fileSize: 500 * 1024 * 1024 },
+  fileFilter: (_req: unknown, file: Express.Multer.File, cb: (error: Error | null, acceptFile: boolean) => void) => {
+    const extension = extname(file.originalname).toLowerCase();
+    if (file.fieldname === 'cover') {
+      const allowed = ['.png', '.jpg', '.jpeg', '.webp'];
+      if (!file.mimetype.startsWith('image/') || !allowed.includes(extension)) return cb(new BadRequestException('Only PNG, JPG, JPEG and WEBP cover images are allowed.'), false);
+    } else {
+      const allowed = ['.mp4', '.webm', '.mov', '.m4v'];
+      if (!file.mimetype.startsWith('video/') || !allowed.includes(extension)) return cb(new BadRequestException('Only MP4, WEBM, MOV and M4V video lessons are allowed.'), false);
+    }
+    cb(null, true);
+  },
+};
+
 export const certificateUpload = {
   storage: diskStorage({
     destination: destinationFor('certificates'),
