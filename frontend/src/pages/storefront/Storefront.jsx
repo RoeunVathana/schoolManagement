@@ -121,6 +121,7 @@ const copyByLanguage = {
     subjectLibrary: "Complete subject library",
     subjectLibraryBody: "Open every CampusFlow subject with its full lesson path, practice examples and progress tracking.",
     browse: "Browse courses",
+    languageVideos: "Buy language videos",
     steps: "A clear path from curious to capable",
     stepsBody: "Choose a course, pay securely with KHQR, then start learning with your teacher.",
     search: "Search courses by name or code...",
@@ -199,6 +200,7 @@ const copyByLanguage = {
     heroBody: "វគ្គសិក្សាអនុវត្ត គ្រូក្នុងស្រុក និងការរៀនដែលងាយស្រួលសម្រាប់អ្នកនៅកម្ពុជា។",
     academy: "សាលា CampusFlow",
     browse: "មើលវគ្គសិក្សា",
+    languageVideos: "ទិញវីដេអូមេរៀនភាសា",
     steps: "ដំណើររៀនដែលងាយស្រួលយល់",
     stepsBody: "ជ្រើសរើសវគ្គ បង់ប្រាក់តាម KHQR ហើយចាប់ផ្តើមរៀនជាមួយគ្រូរបស់អ្នក។",
     search: "ស្វែងរកតាមឈ្មោះ ឬលេខកូដវគ្គ...",
@@ -655,6 +657,12 @@ export default function Storefront() {
                 >
                   {copy.browse} <span className="ml-2">↓</span>
                 </a>
+                <Link
+                  to="/language-videos"
+                  className="rounded-2xl border border-[#8de4ca]/60 bg-[#17624e] px-5 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-[#17624e]/20 transition hover:-translate-y-0.5 hover:bg-[#229ed9]"
+                >
+                  {copy.languageVideos} <span className="ml-2">→</span>
+                </Link>
                 <Link
                   to="/register"
                   className="rounded-2xl border border-white/15 bg-white/10 px-5 py-3.5 text-sm font-extrabold text-white transition hover:bg-white/15"
