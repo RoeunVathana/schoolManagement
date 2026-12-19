@@ -2,6 +2,17 @@
   min-height: 4rem;
 }
 
+.video-store-header-inner {
+  width: 100%;
+  max-width: none !important;
+}
+
+.video-store-header + .video-store-subnav + main {
+  width: 100%;
+  max-width: none !important;
+  padding-inline: clamp(1rem, 4vw, 4rem) !important;
+}
+
 .video-store-header-nav {
   display: none;
 }
