@@ -3,9 +3,9 @@
  *
  * Keep the wide desktop experience on large monitors, but switch navigation
  * into the existing compact menu controls before links begin to overlap at
- * common 13/14-inch laptop widths (1280–1366px).
+ * common 13/14/16-inch laptop widths (1280–1512px).
  */
-@media (min-width: 1101px) and (max-width: 1366px) {
+@media (min-width: 1101px) and (max-width: 1536px) {
   /* Public storefront, community, about, and contact headers. */
   .site-public-navbar .about-nav-links,
   .site-public-navbar .public-community-nav-links,
@@ -106,6 +106,24 @@
     padding-inline: .55rem;
   }
 
+  /* MacBook scaling can make the fixed header slightly taller than its
+     normal breakpoint. Keep the technology sub-navbar above the content and
+     explicitly visible instead of letting it sit behind the header. */
+  .course-reader > .course-techbar:not(.course-techbar-before-header) {
+    display: flex !important;
+    height: var(--reader-subject-height) !important;
+    opacity: 1 !important;
+    position: fixed !important;
+    top: var(--reader-header-height) !important;
+    visibility: visible !important;
+    z-index: 99 !important;
+  }
+  .course-reader > .course-techbar:not(.course-techbar-before-header) .course-techbar-track {
+    display: flex !important;
+    min-width: 0;
+    visibility: visible !important;
+  }
+
   /* Programming lab: header links move into the existing left menu. */
   .programming-lab .lab-header {
     min-height: 66px;
@@ -122,7 +140,25 @@
     font-size: 0;
   }
   .programming-lab .lab-back-link .public-nav-icon { margin: 0; }
-  .programming-lab .lab-techbar { top: 66px; }
+  /* Keep the subject sub-navbar visible on scaled MacBook viewports. The
+     compact header is 66px here; an explicit visible/flex rule prevents a
+     browser-specific sticky calculation from collapsing the row. */
+  .programming-lab .lab-techbar {
+    box-sizing: border-box;
+    display: flex !important;
+    height: 48px;
+    min-height: 48px;
+    opacity: 1 !important;
+    position: sticky !important;
+    top: 66px !important;
+    visibility: visible !important;
+    z-index: 35 !important;
+  }
+  .programming-lab .lab-techbar-track {
+    display: flex !important;
+    min-width: 0;
+    visibility: visible !important;
+  }
   /* The lab drawer overlays the compact header on smaller laptop/tablet
      viewports. Keep it flush with the viewport instead of leaving a
      114px blank strip above the panel. */
