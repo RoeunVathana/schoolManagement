@@ -617,6 +617,59 @@
   background: linear-gradient(135deg, rgb(84 202 236 / .2), rgb(141 228 202 / .1)) !important;
 }
 
+/* Phones and portrait tablets must use the compact header.  This final rule
+   intentionally wins over the scaled-laptop fallback above so route links do
+   not form a clipped horizontal strip and the menu button remains available. */
+@media (max-width: 900px) {
+  .site-public-navbar .about-nav-links,
+  .site-public-navbar .public-community-nav-links,
+  .site-public-navbar .storefront-main-nav,
+  .site-public-navbar > .storefront-mobile-header > nav {
+    display: none !important;
+    flex: 0 0 auto !important;
+  }
+
+  .site-public-navbar .about-mobile-controls,
+  .site-public-navbar .public-community-nav-actions,
+  .site-public-navbar > .storefront-mobile-header > .flex.items-center.gap-2 {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    gap: .3rem !important;
+    margin-left: auto !important;
+  }
+
+  .site-public-navbar .about-mobile-toggle,
+  .site-public-navbar .public-community-nav-menu-button,
+  .site-public-navbar .storefront-mobile-menu-button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .site-public-navbar .language-switcher-public .language-switcher-trigger,
+  .site-public-navbar [data-language-menu] > button,
+  .site-public-navbar .theme-switch,
+  .site-public-navbar .storefront-mobile-menu-button {
+    width: 2.55rem !important;
+    min-width: 2.55rem !important;
+    height: 2.55rem !important;
+    min-height: 2.55rem !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .site-public-navbar .language-switcher-public .language-switcher-trigger,
+  .site-public-navbar [data-language-menu] > button,
+  .site-public-navbar .theme-switch,
+  .site-public-navbar .storefront-mobile-menu-button {
+    width: 2.3rem !important;
+    min-width: 2.3rem !important;
+    height: 2.3rem !important;
+    min-height: 2.3rem !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .public-nav-icon,
   .app-navbar button,
