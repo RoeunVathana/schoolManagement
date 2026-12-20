@@ -7,7 +7,7 @@
   max-width: none !important;
 }
 
-.video-store-header + .video-store-subnav + main {
+.video-store-header ~ main {
   width: 100%;
   max-width: none !important;
   padding-inline: clamp(1rem, 4vw, 4rem) !important;
@@ -17,7 +17,91 @@
   display: none;
 }
 
+.video-store-menu-button {
+  display: inline-flex;
+  width: 2.55rem;
+  min-width: 2.55rem;
+  height: 2.55rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #dbe5ef;
+  border-radius: .75rem;
+  color: #10243f;
+  background: #fff;
+  font-size: 1.1rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.video-store-menu-button:focus-visible {
+  outline: 3px solid rgb(34 158 217 / .28);
+  outline-offset: 2px;
+}
+
+.video-store-mobile-nav {
+  display: grid;
+  gap: .35rem;
+  padding: .65rem 1rem;
+  border-bottom: 1px solid #dbe5ef;
+  background: rgb(255 255 255 / .96);
+  box-shadow: 0 10px 24px rgb(16 36 63 / .1);
+  position: relative;
+  z-index: 25;
+}
+
+.video-store-mobile-nav a {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 2.8rem;
+  padding: .6rem .75rem;
+  border-radius: .7rem;
+  color: #51657c;
+  font-size: .9rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.video-store-mobile-nav a:hover,
+.video-store-mobile-nav a:focus-visible,
+.video-store-mobile-nav a.is-active {
+  color: #1764c0;
+  background: #eef7ff;
+  outline: none;
+}
+
+.video-store-mobile-nav .public-nav-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 1rem;
+}
+
+.dark .video-store-menu-button {
+  border-color: #2d4660;
+  color: #e6f5fb;
+  background: #16263b;
+}
+
+.dark .video-store-mobile-nav {
+  border-color: #293b56;
+  background: #0f1e32;
+}
+
+.dark .video-store-mobile-nav a { color: #c2d0e0; }
+.dark .video-store-mobile-nav a:hover,
+.dark .video-store-mobile-nav a:focus-visible,
+.dark .video-store-mobile-nav a.is-active {
+  color: #9fffe0;
+  background: rgb(84 202 236 / .12);
+}
+
 @media (min-width: 1101px) {
+  .video-store-menu-button,
+  .video-store-mobile-nav {
+    display: none;
+  }
+
   .video-store-header-nav {
     display: flex;
     flex: 1 1 auto;
