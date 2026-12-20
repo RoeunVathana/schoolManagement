@@ -642,6 +642,25 @@
     display: none !important;
   }
 
+  /* The scaled-laptop fallback above hides the drawers with !important.
+     Re-enable them when the user has actually opened the mobile menu. */
+  .site-public-navbar .about-mobile-menu,
+  .site-public-navbar #storefront-mobile-menu {
+    display: block !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+
+  .site-public-navbar .public-community-mobile-menu.is-open {
+    display: block !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+
+  .site-public-navbar .public-community-mobile-menu.is-closed {
+    display: none !important;
+  }
+
   .site-public-navbar .about-mobile-controls,
   .site-public-navbar .public-community-nav-actions,
   .site-public-navbar > .storefront-mobile-header > .flex.items-center.gap-2 {
