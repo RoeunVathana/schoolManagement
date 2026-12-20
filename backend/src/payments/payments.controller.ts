@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -38,7 +38,7 @@ export class PaymentsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.STUDENT, Role.CUSTOMER)
   @Post('video-lesson/:id')
-  createVideoLessonPayment(@Param('id') id: string, @CurrentUser() user: any) { return this.payments.createVideoLessonPayment(id, user.id); }
+  createVideoLessonPayment(@Param('id') id: string, @CurrentUser() user: any, @Query('refresh') refresh?: string) { return this.payments.createVideoLessonPayment(id, user.id, refresh === '1' || refresh === 'true'); }
 
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)

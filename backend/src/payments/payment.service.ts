@@ -248,6 +248,9 @@ export class PaymentService {
       if (response.status === 429 || result.errorCode === 17 || /daily request limit|request limit.*exceeded/i.test(message)) {
         return { enabled: true, rateLimited: true, message: 'Bakong verification has reached its daily request limit. Please try again tomorrow or contact admin support to configure a fresh Bakong API token.', config: settings };
       }
+      if (response.status === 401 || response.status === 403 || result.errorCode === 6 || /unauthorized|invalid token|token.*invalid|not yet requested for token/i.test(message)) {
+        return { enabled: true, unavailable: true, message: 'Bakong verification is not authorized. Update BAKONG_API_TOKEN on the server or in Bakong settings, then try again.', config: settings };
+      }
       if (result.responseCode === 0 && result.data) return { enabled: true, data: result.data, config: settings };
       return { enabled: true, message: message || 'Payment is still pending.', config: settings };
     } catch (error) {
