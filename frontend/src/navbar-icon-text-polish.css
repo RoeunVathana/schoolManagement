@@ -617,16 +617,29 @@
   background: linear-gradient(135deg, rgb(84 202 236 / .2), rgb(141 228 202 / .1)) !important;
 }
 
-/* Phones and portrait tablets must use the compact header.  This final rule
-   intentionally wins over the scaled-laptop fallback above so route links do
-   not form a clipped horizontal strip and the menu button remains available. */
-@media (max-width: 900px) {
+/* Phones, tablets, and narrow/scaled laptop viewports must use the compact
+   header. This final rule wins over the scaled-laptop fallback above so route
+   links do not turn into a tiny clipped strip; the menu button stays available
+   until the viewport has room for the complete route row. */
+@media (max-width: 1180px) {
   .site-public-navbar .about-nav-links,
   .site-public-navbar .public-community-nav-links,
   .site-public-navbar .storefront-main-nav,
   .site-public-navbar > .storefront-mobile-header > nav {
     display: none !important;
     flex: 0 0 auto !important;
+  }
+
+  .site-public-navbar .about-nav-actions,
+  .site-public-navbar .public-community-nav-actions,
+  .site-public-navbar > .storefront-mobile-header > .hidden.items-center {
+    display: none !important;
+  }
+
+  .site-public-navbar .public-community-nav-actions > .public-community-nav-button,
+  .site-public-navbar .public-community-nav-actions > .public-community-nav-login,
+  .site-public-navbar .public-community-nav-actions > .public-community-nav-logout {
+    display: none !important;
   }
 
   .site-public-navbar .about-mobile-controls,
