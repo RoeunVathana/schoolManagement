@@ -17,6 +17,52 @@
   display: none;
 }
 
+.video-store-account-actions {
+  display: none;
+}
+
+.video-store-account-button {
+  display: inline-flex;
+  min-height: 2.55rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: .75rem;
+  padding: .45rem .75rem;
+  font-size: .75rem;
+  font-weight: 850;
+  line-height: 1.1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+.video-store-dashboard-button {
+  border: 1px solid #10243f;
+  color: #fff;
+  background: #10243f;
+}
+
+.video-store-dashboard-button:hover,
+.video-store-dashboard-button:focus-visible {
+  border-color: #1c4e6b;
+  background: #1c4e6b;
+  outline: none;
+}
+
+.video-store-logout-button {
+  border: 1px solid #fecdd3;
+  color: #be123c;
+  background: #fff;
+  cursor: pointer;
+}
+
+.video-store-logout-button:hover,
+.video-store-logout-button:focus-visible {
+  border-color: #fda4af;
+  background: #fff1f2;
+  outline: none;
+}
+
 .video-store-menu-button {
   display: inline-flex;
   width: 2.55rem;
@@ -71,6 +117,20 @@
   outline: none;
 }
 
+.video-store-mobile-actions {
+  display: flex;
+  gap: .55rem;
+  margin-top: .25rem;
+  padding: .75rem .2rem .15rem;
+  border-top: 1px solid #dbe5ef;
+}
+
+.video-store-mobile-actions .video-store-account-button {
+  flex: 1 1 0;
+  min-height: 2.8rem;
+  font-size: .82rem;
+}
+
 .video-store-mobile-nav .public-nav-icon {
   width: 1rem;
   height: 1rem;
@@ -96,6 +156,33 @@
   background: rgb(84 202 236 / .12);
 }
 
+.dark .video-store-mobile-actions {
+  border-color: #293b56;
+}
+
+.dark .video-store-dashboard-button {
+  border-color: #229ed9;
+  background: #229ed9;
+}
+
+.dark .video-store-dashboard-button:hover,
+.dark .video-store-dashboard-button:focus-visible {
+  border-color: #41b5e8;
+  background: #168dcc;
+}
+
+.dark .video-store-logout-button {
+  border-color: #713441;
+  color: #fecdd3;
+  background: #18283d;
+}
+
+.dark .video-store-logout-button:hover,
+.dark .video-store-logout-button:focus-visible {
+  border-color: #a34a60;
+  background: #382333;
+}
+
 @media (min-width: 1101px) {
   .video-store-menu-button,
   .video-store-mobile-nav {
@@ -110,6 +197,23 @@
     gap: .45rem;
     min-width: 0;
     margin-inline: .5rem;
+  }
+
+  .video-store-account-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: .4rem;
+  }
+
+  .video-store-mobile-actions {
+    display: none;
+  }
+
+  .video-store-account-button {
+    min-height: 2.4rem;
+    padding-inline: .6rem;
+    font-size: .71rem;
   }
 
   .video-store-header-nav a {
