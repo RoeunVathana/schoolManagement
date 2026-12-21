@@ -693,6 +693,7 @@ model VideoLesson {
   category     String?               @default("language")
   coverUrl     String?
   fileUrl      String
+  previewFileUrl String?
   originalName String
   mimeType     String
   fileSize     Int

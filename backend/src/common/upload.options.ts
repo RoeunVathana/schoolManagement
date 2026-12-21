@@ -6,6 +6,7 @@ import { randomUUID } from 'crypto';
 import { MediaFolder, uploadsRoot } from './upload-paths';
 
 export const MAX_VIDEO_LESSON_SIZE_BYTES = 500 * 1024 * 1024;
+export const MAX_VIDEO_PREVIEW_SIZE_BYTES = 100 * 1024 * 1024;
 
 const destinationFor = (folder: MediaFolder) =>
   (_req: unknown, _file: Express.Multer.File, cb: (error: Error | null, destination: string) => void) => {
@@ -113,6 +114,20 @@ export const videoLessonUpload = {
     const allowed = ['.mp4', '.webm', '.mov', '.m4v'];
     const extension = extname(file.originalname).toLowerCase();
     if (!file.mimetype.startsWith('video/') || !allowed.includes(extension)) return cb(new BadRequestException('Only MP4, WEBM, MOV and M4V video lessons are allowed.'), false);
+    cb(null, true);
+  },
+};
+
+export const videoLessonPreviewUpload = {
+  storage: diskStorage({
+    destination: destinationFor('video-lessons'),
+    filename: secureFilename,
+  }),
+  limits: { fileSize: MAX_VIDEO_PREVIEW_SIZE_BYTES },
+  fileFilter: (_req: unknown, file: Express.Multer.File, cb: (error: Error | null, acceptFile: boolean) => void) => {
+    const allowed = ['.mp4', '.webm', '.mov', '.m4v'];
+    const extension = extname(file.originalname).toLowerCase();
+    if (!file.mimetype.startsWith('video/') || !allowed.includes(extension)) return cb(new BadRequestException('Only MP4, WEBM, MOV and M4V preview videos are allowed.'), false);
     cb(null, true);
   },
 };
