@@ -407,7 +407,7 @@
 
 .video-preview-dialog {
   position: relative;
-  width: min(100%, 66rem);
+  width: min(100%, 58rem);
   max-height: min(94dvh, 58rem);
   overflow: auto;
   border: 1px solid rgb(161 190 218 / .2);
