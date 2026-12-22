@@ -703,10 +703,29 @@ model VideoLesson {
   createdAt    DateTime              @default(now())
   updatedAt    DateTime              @updatedAt
   purchases    VideoLessonPurchase[]
+  parts        VideoLessonPart[]
 
   @@index([status, createdAt])
   @@index([language, status])
   @@map("video_lessons")
+}
+
+model VideoLessonPart {
+  id            String      @id @default(cuid())
+  videoLessonId String
+  partNumber    Int
+  title         String
+  fileUrl       String
+  originalName  String
+  mimeType      String
+  fileSize      Int
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  videoLesson   VideoLesson @relation(fields: [videoLessonId], references: [id], onDelete: Cascade)
+
+  @@unique([videoLessonId, partNumber])
+  @@index([videoLessonId, createdAt])
+  @@map("video_lesson_parts")
 }
 
 model VideoLessonPurchase {

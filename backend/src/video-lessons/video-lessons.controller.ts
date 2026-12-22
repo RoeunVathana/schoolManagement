@@ -1,7 +1,8 @@
 import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, Patch, Post, UploadedFile, UploadedFiles, UseGuards, UseInterceptors } from '@nestjs/common';
-import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
+import { FileFieldsInterceptor, FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Role, VideoLessonStatus } from '@prisma/client';
+import { existsSync, unlinkSync } from 'fs';
 import { PrismaService } from '../prisma/prisma.service';
 import { MediaStorageService } from '../media/media-storage.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -9,7 +10,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { coverImageUpload, videoLessonPreviewUpload, videoLessonWithCoverUpload, videoLessonUpload } from '../common/upload.options';
+import { coverImageUpload, MAX_VIDEO_LESSON_SIZE_BYTES, videoLessonPreviewUpload, videoLessonWithCoverUpload, videoLessonUpload } from '../common/upload.options';
 
 @ApiTags('video-lessons')
 @Controller('video-lessons')
@@ -17,6 +18,26 @@ export class VideoLessonsController {
   constructor(private readonly prisma: PrismaService, private readonly media: MediaStorageService) {}
 
   private publicLesson(lesson: any, includeFile = false) {
+    const extraParts = Array.isArray(lesson.parts) ? lesson.parts : [];
+    const parts = [
+      {
+        partNumber: 1,
+        title: 'Part 1',
+        originalName: lesson.originalName,
+        mimeType: lesson.mimeType,
+        fileSize: lesson.fileSize,
+        ...(includeFile ? { fileUrl: lesson.fileUrl } : {}),
+      },
+      ...extraParts.map((part: any) => ({
+        id: part.id,
+        partNumber: part.partNumber,
+        title: part.title,
+        originalName: part.originalName,
+        mimeType: part.mimeType,
+        fileSize: part.fileSize,
+        ...(includeFile ? { fileUrl: part.fileUrl } : {}),
+      })),
+    ];
     return {
       id: lesson.id,
       title: lesson.title,
@@ -25,6 +46,8 @@ export class VideoLessonsController {
       category: lesson.category,
       coverUrl: lesson.coverUrl,
       hasPreview: Boolean(lesson.previewFileUrl),
+      partCount: parts.length,
+      parts,
       price: lesson.price?.toString?.() ?? String(lesson.price),
       currency: lesson.currency,
       status: lesson.status,
@@ -68,7 +91,7 @@ export class VideoLessonsController {
 
   @Get()
   async listPublished() {
-    const lessons = await this.prisma.videoLesson.findMany({ where: { status: VideoLessonStatus.PUBLISHED }, orderBy: { createdAt: 'desc' } });
+    const lessons = await this.prisma.videoLesson.findMany({ where: { status: VideoLessonStatus.PUBLISHED }, include: { parts: { orderBy: { partNumber: 'asc' } } }, orderBy: { createdAt: 'desc' } });
     return lessons.map((lesson) => this.publicLesson(lesson));
   }
 
@@ -77,7 +100,7 @@ export class VideoLessonsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   async listAdmin() {
-    const lessons = await this.prisma.videoLesson.findMany({ orderBy: { createdAt: 'desc' } });
+    const lessons = await this.prisma.videoLesson.findMany({ include: { parts: { orderBy: { partNumber: 'asc' } } }, orderBy: { createdAt: 'desc' } });
     return lessons.map((lesson) => this.publicLesson(lesson, true));
   }
 
@@ -87,7 +110,7 @@ export class VideoLessonsController {
   @Roles(Role.STUDENT, Role.CUSTOMER)
   async myLessons(@CurrentUser() user: any) {
     const student = await this.prisma.student.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
-    const purchases = await this.prisma.videoLessonPurchase.findMany({ where: { studentId: student.id, status: 'PAID' }, include: { videoLesson: true }, orderBy: { paidAt: 'desc' } });
+    const purchases = await this.prisma.videoLessonPurchase.findMany({ where: { studentId: student.id, status: 'PAID' }, include: { videoLesson: { include: { parts: { orderBy: { partNumber: 'asc' } } } } }, orderBy: { paidAt: 'desc' } });
     return purchases.map((purchase) => ({ ...this.publicLesson(purchase.videoLesson, true), purchaseId: purchase.id, paidAt: purchase.paidAt }));
   }
 
@@ -96,7 +119,7 @@ export class VideoLessonsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN, Role.STUDENT, Role.CUSTOMER)
   async access(@Param('id') id: string, @CurrentUser() user: any) {
-    const lesson = await this.prisma.videoLesson.findUniqueOrThrow({ where: { id } });
+    const lesson = await this.prisma.videoLesson.findUniqueOrThrow({ where: { id }, include: { parts: { orderBy: { partNumber: 'asc' } } } });
     if (user.role === Role.ADMIN) return this.publicLesson(lesson, true);
     const student = await this.prisma.student.findUniqueOrThrow({ where: { userId: user.id }, select: { id: true } });
     const purchase = await this.prisma.videoLessonPurchase.findUnique({ where: { videoLessonId_studentId: { videoLessonId: id, studentId: student.id } }, select: { status: true, paidAt: true } });
@@ -113,7 +136,7 @@ export class VideoLessonsController {
 
   @Get(':id')
   async getPublished(@Param('id') id: string) {
-    const lesson = await this.prisma.videoLesson.findFirstOrThrow({ where: { id, status: VideoLessonStatus.PUBLISHED } });
+    const lesson = await this.prisma.videoLesson.findFirstOrThrow({ where: { id, status: VideoLessonStatus.PUBLISHED }, include: { parts: { orderBy: { partNumber: 'asc' } } } });
     return this.publicLesson(lesson);
   }
 
@@ -146,7 +169,7 @@ export class VideoLessonsController {
   @Permissions('edit')
   async update(@Param('id') id: string, @Body() body: any) {
     await this.prisma.videoLesson.findUniqueOrThrow({ where: { id } });
-    return this.publicLesson(await this.prisma.videoLesson.update({ where: { id }, data: this.lessonData(body, true) }), true);
+    return this.publicLesson(await this.prisma.videoLesson.update({ where: { id }, data: this.lessonData(body, true), include: { parts: { orderBy: { partNumber: 'asc' } } } }), true);
   }
 
   @Post('admin/:id/file')
@@ -160,7 +183,7 @@ export class VideoLessonsController {
     const lesson = await this.prisma.videoLesson.findUniqueOrThrow({ where: { id } });
     const uploaded = await this.media.upload(file, 'video-lessons');
     try {
-      const updated = await this.prisma.videoLesson.update({ where: { id }, data: { fileUrl: uploaded.url, originalName: file.originalname, mimeType: file.mimetype, fileSize: file.size } });
+      const updated = await this.prisma.videoLesson.update({ where: { id }, data: { fileUrl: uploaded.url, originalName: file.originalname, mimeType: file.mimetype, fileSize: file.size }, include: { parts: { orderBy: { partNumber: 'asc' } } } });
       await this.media.remove(lesson.fileUrl);
       return this.publicLesson(updated, true);
     } catch (error) {
@@ -189,6 +212,83 @@ export class VideoLessonsController {
     }
   }
 
+  @Post('admin/:id/parts')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @Permissions('edit')
+  @UseInterceptors(FilesInterceptor('files', 10, videoLessonUpload))
+  async addParts(@Param('id') id: string, @UploadedFiles() files: Express.Multer.File[] | undefined) {
+    if (!files?.length) throw new BadRequestException('Select at least one lesson part video.');
+    const totalSize = files.reduce((total, file) => total + file.size, 0);
+    if (totalSize > MAX_VIDEO_LESSON_SIZE_BYTES) {
+      for (const file of files) if (file.path && existsSync(file.path)) unlinkSync(file.path);
+      throw new BadRequestException('Added lesson parts must total 500 MB or less per save.');
+    }
+    const lesson = await this.prisma.videoLesson.findUniqueOrThrow({ where: { id } });
+    const lastPart = await this.prisma.videoLessonPart.findFirst({ where: { videoLessonId: id }, orderBy: { partNumber: 'desc' }, select: { partNumber: true } });
+    const firstPartNumber = (lastPart?.partNumber || 1) + 1;
+    const uploaded: Array<{ url: string }> = [];
+    try {
+      for (const file of files) uploaded.push(await this.media.upload(file, 'video-lessons'));
+      await this.prisma.$transaction(uploaded.map((mediaFile, index) => this.prisma.videoLessonPart.create({
+        data: {
+          videoLessonId: lesson.id,
+          partNumber: firstPartNumber + index,
+          title: `Part ${firstPartNumber + index}`,
+          fileUrl: mediaFile.url,
+          originalName: files[index].originalname,
+          mimeType: files[index].mimetype,
+          fileSize: files[index].size,
+        },
+      })));
+      const updated = await this.prisma.videoLesson.findUniqueOrThrow({ where: { id }, include: { parts: { orderBy: { partNumber: 'asc' } } } });
+      return this.publicLesson(updated, true);
+    } catch (error) {
+      for (const mediaFile of uploaded) await this.media.remove(mediaFile.url);
+      for (const file of files) if (file.path && existsSync(file.path)) unlinkSync(file.path);
+      throw error;
+    }
+  }
+
+  @Post('admin/:id/parts/:partId/file')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @Permissions('edit')
+  @UseInterceptors(FileInterceptor('file', videoLessonUpload))
+  async replacePartFile(@Param('id') id: string, @Param('partId') partId: string, @UploadedFile() file: Express.Multer.File | undefined) {
+    if (!file) throw new BadRequestException('Select a replacement video for this part.');
+    const part = await this.prisma.videoLessonPart.findFirstOrThrow({ where: { id: partId, videoLessonId: id } });
+    const uploaded = await this.media.upload(file, 'video-lessons');
+    try {
+      await this.prisma.videoLessonPart.update({ where: { id: partId }, data: { fileUrl: uploaded.url, originalName: file.originalname, mimeType: file.mimetype, fileSize: file.size } });
+    } catch (error) {
+      await this.media.remove(uploaded.url);
+      throw error;
+    }
+    await this.media.remove(part.fileUrl);
+    const updated = await this.prisma.videoLesson.findUniqueOrThrow({ where: { id }, include: { parts: { orderBy: { partNumber: 'asc' } } } });
+    return this.publicLesson(updated, true);
+  }
+
+  @Delete('admin/:id/parts/:partId')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @Permissions('edit')
+  async removePart(@Param('id') id: string, @Param('partId') partId: string) {
+    const part = await this.prisma.videoLessonPart.findFirstOrThrow({ where: { id: partId, videoLessonId: id } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.videoLessonPart.delete({ where: { id: partId } });
+      const laterParts = await tx.videoLessonPart.findMany({ where: { videoLessonId: id, partNumber: { gt: part.partNumber } }, orderBy: { partNumber: 'desc' }, select: { id: true, partNumber: true } });
+      for (const laterPart of laterParts) await tx.videoLessonPart.update({ where: { id: laterPart.id }, data: { partNumber: laterPart.partNumber - 1, title: `Part ${laterPart.partNumber - 1}` } });
+    });
+    await this.media.remove(part.fileUrl);
+    const updated = await this.prisma.videoLesson.findUniqueOrThrow({ where: { id }, include: { parts: { orderBy: { partNumber: 'asc' } } } });
+    return this.publicLesson(updated, true);
+  }
+
   @Delete('admin/:id/preview')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -212,7 +312,7 @@ export class VideoLessonsController {
     const lesson = await this.prisma.videoLesson.findUniqueOrThrow({ where: { id } });
     const uploaded = await this.media.upload(file, 'covers');
     try {
-      const updated = await this.prisma.videoLesson.update({ where: { id }, data: { coverUrl: uploaded.url } });
+      const updated = await this.prisma.videoLesson.update({ where: { id }, data: { coverUrl: uploaded.url }, include: { parts: { orderBy: { partNumber: 'asc' } } } });
       await this.media.remove(lesson.coverUrl);
       return this.publicLesson(updated, true);
     } catch (error) {
@@ -227,11 +327,12 @@ export class VideoLessonsController {
   @Roles(Role.ADMIN)
   @Permissions('delete')
   async remove(@Param('id') id: string) {
-    const lesson = await this.prisma.videoLesson.findUniqueOrThrow({ where: { id } });
+    const lesson = await this.prisma.videoLesson.findUniqueOrThrow({ where: { id }, include: { parts: true } });
     await this.prisma.videoLesson.delete({ where: { id } });
     await this.media.remove(lesson.fileUrl);
     await this.media.remove(lesson.previewFileUrl);
     await this.media.remove(lesson.coverUrl);
+    for (const part of lesson.parts) await this.media.remove(part.fileUrl);
     return { id };
   }
 }
