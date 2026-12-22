@@ -184,3 +184,31 @@ body.course-reader-active .course-reader {
 @media (max-width: 520px) {
   :root { --programming-lab-techbar-height: 40px; }
 }
+
+/* On phones and tablets the open programming menu is a viewport drawer.
+   Keep its controls in place and let only the subject list scroll. */
+@media (max-width: 1180px) {
+  .programming-lab:not(.lab-library-page) > .lab-layout > .lab-sidebar {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    z-index: 110 !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overscroll-behavior: contain !important;
+    touch-action: pan-y;
+  }
+
+  .programming-lab:not(.lab-library-page) > .lab-layout > .lab-sidebar .lab-sidebar-head {
+    position: sticky !important;
+    top: 0 !important;
+    flex: 0 0 auto;
+  }
+
+  .programming-lab:not(.lab-library-page) > .lab-layout > .lab-sidebar .lab-list {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}
