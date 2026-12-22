@@ -131,3 +131,56 @@ body.course-reader-active .course-reader {
     scroll-behavior: auto;
   }
 }
+
+/* The Academy programming lab has two stacked navigation bars. Keep both
+   attached to the viewport and reserve their height in the page flow so the
+   editor/library content starts below them while the document scrolls. */
+:root {
+  --programming-lab-header-height: 74px;
+  --programming-lab-techbar-height: 48px;
+}
+
+.programming-lab {
+  padding-top: calc(var(--programming-lab-header-height) + var(--programming-lab-techbar-height));
+  overflow-x: clip !important;
+}
+
+.programming-lab.lab-library-page {
+  padding-top: var(--programming-lab-header-height);
+}
+
+.programming-lab > .lab-header {
+  box-sizing: border-box !important;
+  position: fixed !important;
+  inset: 0 0 auto !important;
+  z-index: 100 !important;
+  width: 100% !important;
+  height: var(--programming-lab-header-height) !important;
+  min-height: var(--programming-lab-header-height) !important;
+  margin: 0 !important;
+  transform: none !important;
+}
+
+.programming-lab:not(.lab-library-page) > .lab-techbar {
+  box-sizing: border-box !important;
+  position: fixed !important;
+  inset: var(--programming-lab-header-height) 0 auto !important;
+  z-index: 99 !important;
+  width: 100% !important;
+  height: var(--programming-lab-techbar-height) !important;
+  min-height: var(--programming-lab-techbar-height) !important;
+  margin: 0 !important;
+  transform: none !important;
+}
+
+@media (max-width: 1180px) {
+  :root { --programming-lab-header-height: 62px; }
+}
+
+@media (min-width: 1101px) and (max-width: 1536px) {
+  :root { --programming-lab-header-height: 66px; }
+}
+
+@media (max-width: 520px) {
+  :root { --programming-lab-techbar-height: 40px; }
+}

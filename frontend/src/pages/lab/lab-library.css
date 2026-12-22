@@ -45,7 +45,7 @@
 
   .lab-library-mobile-menu {
     position: absolute;
-    top: calc(62px + env(safe-area-inset-top));
+    top: calc(var(--programming-lab-header-height) + env(safe-area-inset-top));
     right: 12px;
     left: 12px;
     display: grid;
