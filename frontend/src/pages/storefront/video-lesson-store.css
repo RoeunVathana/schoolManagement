@@ -1,5 +1,21 @@
+.video-store-navbar-stack {
+  position: fixed;
+  right: 0;
+  left: 0;
+  top: 0;
+  z-index: 70;
+  width: 100%;
+  isolation: isolate;
+}
+
+.video-store-navbar-spacer {
+  height: 6.9rem;
+}
+
 .video-store-header {
-  min-height: 4rem;
+  box-sizing: border-box;
+  height: 4.5rem;
+  min-height: 4.5rem;
 }
 
 .video-store-header-inner {
@@ -331,11 +347,13 @@
 }
 
 .video-store-subnav {
-  position: sticky;
-  top: 4rem;
+  position: relative;
+  top: auto;
   z-index: 20;
   display: flex;
   align-items: center;
+  box-sizing: border-box;
+  height: 2.4rem;
   min-height: 2.4rem;
   gap: .35rem;
   padding: 0 .8rem;
