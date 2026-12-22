@@ -120,9 +120,9 @@ export default function VideoLessonStore() {
   return <div className="min-h-screen bg-[radial-gradient(circle_at_0%_0%,rgba(141,228,202,.26),transparent_28%),radial-gradient(circle_at_100%_0%,rgba(34,158,217,.16),transparent_30%),#f7fbfe] text-ink dark:bg-[radial-gradient(circle_at_0%_0%,rgba(34,158,217,.17),transparent_25%),#071426] dark:text-white">
     <header className="video-store-header sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 px-4 py-3 backdrop-blur-xl dark:border-slate-700/70 dark:bg-[#0b1628]/85">
       <div className="video-store-header-inner mx-auto flex max-w-7xl items-center justify-between gap-3">
-        <Link to="/" className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm"><BrandLogo alt="CampusFlow" /></span>
-          <span className="text-lg font-extrabold tracking-tight">Campus<span className="text-[#229ed9]">Flow</span><small className="ml-2 hidden text-[10px] font-bold uppercase tracking-[.18em] text-slate-400 sm:inline">Language video store</small></span>
+        <Link to="/" className="video-store-brand" aria-label="CampusFlow Language Video Store home">
+          <span className="video-store-brand-mark"><BrandLogo alt="" /></span>
+          <span className="video-store-brand-copy"><strong>Campus<span>Flow</span></strong><small>Language Video Store</small></span>
         </Link>
         <nav className="video-store-header-nav" aria-label="CampusFlow navigation">{navLinks.map(([to, label, icon], index) => <Link className={index === 0 ? 'is-active' : ''} to={to} key={to}><PublicNavIcon name={icon} /><span>{label}</span></Link>)}</nav>
         <div className="flex items-center gap-2">
