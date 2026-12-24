@@ -95,7 +95,10 @@ export class DashboardController {
         orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }],
       }),
       this.prisma.announcement.findMany({
-        where: { OR: [{ courseId: null }, { course: { enrollments: { some: { studentId: student.id, status: 'ACTIVE' } } } }] },
+        where: { AND: [
+          { OR: [{ courseId: null }, { course: { enrollments: { some: { studentId: student.id, status: 'ACTIVE' } } } }] },
+          { OR: [{ publishAt: null }, { publishAt: { lte: new Date() } }] },
+        ] },
         take: 5,
         orderBy: { createdAt: 'desc' },
       }),

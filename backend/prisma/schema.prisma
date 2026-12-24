@@ -1357,10 +1357,12 @@ model Announcement {
   title     String
   content   String
   createdAt DateTime @default(now())
+  publishAt DateTime?
   course    Course?  @relation(fields: [courseId], references: [id], onDelete: Cascade)
   author    User     @relation("AnnouncementCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
 
   @@index([courseId, createdAt])
+  @@index([publishAt])
   @@map("announcements")
 }
 
