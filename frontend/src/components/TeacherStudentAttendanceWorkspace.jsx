@@ -43,7 +43,7 @@ export default function TeacherStudentAttendanceWorkspace() {
     markAll: 'ដាក់មានវត្តមានទាំងអស់', save: 'រក្សាទុកវត្តមាន', saving: 'កំពុងរក្សាទុក...', note: 'កំណត់សម្គាល់',
     historyHint: 'ពិនិត្យវត្តមានតាមថ្ងៃ និងសិស្ស។', filterStudent: 'សិស្សទាំងអស់', filterStatus: 'ស្ថានភាពទាំងអស់',
     records: 'កំណត់ត្រា', noRecords: 'មិនមានកំណត់ត្រាវត្តមានទេ។', detail: 'ព័ត៌មានសិស្ស', selectPrompt: 'ជ្រើសរើសសិស្សពីតារាង ដើម្បីមើលព័ត៌មាន។',
-    courseCode: 'លេខមុខវិជ្ជា', teacher: 'គ្រូបង្រៀន', schedule: 'កាលវិភាគ', classGroup: 'ក្រុមថ្នាក់',
+    courseCode: 'លេខមុខវិជ្ជា', teacher: 'គ្រូបង្រៀន', schedule: 'កាលវិភាគ', started: 'ថ្ងៃចាប់ផ្តើម', allTime: 'សរុប', recorded: 'សិស្សបានកត់', noAttendanceToday: 'មិនទាន់បានកត់វត្តមានថ្ងៃនេះ', classGroup: 'ក្រុមថ្នាក់',
     loading: 'កំពុងផ្ទុក...', loadError: 'មិនអាចផ្ទុកទិន្នន័យវត្តមានបានទេ។', saved: 'បានរក្សាទុកវត្តមានរួចរាល់។',
   } : {
     overview: 'Overview', roster: 'Class roster', take: 'Take attendance', history: 'History',
@@ -56,7 +56,7 @@ export default function TeacherStudentAttendanceWorkspace() {
     markAll: 'Mark all present', save: 'Save attendance', saving: 'Saving...', note: 'Note',
     historyHint: 'Review attendance by date and student.', filterStudent: 'All students', filterStatus: 'All statuses',
     records: 'records', noRecords: 'No attendance records found.', detail: 'Student detail', selectPrompt: 'Select a student from the table to see their detail.',
-    courseCode: 'Course code', teacher: 'Teacher', schedule: 'Schedule', classGroup: 'Class group',
+    courseCode: 'Course code', teacher: 'Teacher', schedule: 'Schedule', started: 'Started', allTime: 'All time', recorded: 'students recorded', noAttendanceToday: 'No attendance taken today', classGroup: 'Class group',
     loading: 'Loading...', loadError: 'Could not load attendance data.', saved: 'Attendance saved successfully.',
   };
 
@@ -80,6 +80,7 @@ export default function TeacherStudentAttendanceWorkspace() {
 
   const selectedCourse = useMemo(() => courses.find((course) => course.id === courseId) || null, [courses, courseId]);
   const recordsForDate = useMemo(() => history.filter((record) => dateKey(record.attendanceDate) === date), [history, date]);
+  const recordsForToday = useMemo(() => history.filter((record) => dateKey(record.attendanceDate) === todayKey()), [history]);
   const recordMap = useMemo(() => Object.fromEntries(recordsForDate.map((record) => [record.studentId, record])), [recordsForDate]);
   const dailyRows = useMemo(() => students.map((enrollment) => {
     const student = enrollment.student || enrollment;
@@ -107,8 +108,19 @@ export default function TeacherStudentAttendanceWorkspace() {
     const present = count('PRESENT');
     return { total, present, absent: count('ABSENT'), late: count('LATE'), excused: count('EXCUSED'), rate: total ? Math.round((present / total) * 100) : 0 };
   }, [dailyRows]);
+  const overviewSummary = useMemo(() => {
+    const present = recordsForToday.filter((record) => record.status === 'PRESENT').length;
+    const absent = recordsForToday.filter((record) => record.status === 'ABSENT').length;
+    return {
+      total: students.length,
+      recorded: recordsForToday.length,
+      present,
+      absent,
+      rate: recordsForToday.length && students.length ? Math.round((present / students.length) * 100) : null,
+    };
+  }, [recordsForToday, students.length]);
   const courseRate = useMemo(() => {
-    if (!history.length) return 0;
+    if (!history.length) return null;
     return Math.round((history.filter((record) => record.status === 'PRESENT').length / history.length) * 100);
   }, [history]);
 
@@ -216,7 +228,7 @@ export default function TeacherStudentAttendanceWorkspace() {
       {notice && <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{notice}</div>}
 
       {!courses.length ? <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white/60 p-10 text-center text-sm text-slate-500">{copy.loadError}</div> : loadingClass ? <div className="mt-6 rounded-2xl border border-slate-200 bg-white/70 p-10"><Loading /></div> : <>
-        {view === 'overview' && <Overview courses={courses} selectedCourse={selectedCourse} students={students} summary={summary} courseRate={courseRate} copy={copy} onChoose={chooseCourse} />}
+        {view === 'overview' && <Overview courses={courses} selectedCourse={selectedCourse} students={students} summary={overviewSummary} courseRate={courseRate} copy={copy} onChoose={chooseCourse} />}
         {view === 'roster' && <Roster students={filteredStudents} search={search} setSearch={setSearch} history={history} copy={copy} onChooseStudent={setSelectedStudent} selectedStudent={selectedStudent} />}
         {view === 'take' && <DailyAttendance rows={filteredStudents} date={date} setDate={changeDate} summary={summary} copy={copy} onStatus={setStudentStatus} onNote={(id, value) => setNotesByStudent((current) => ({ ...current, [id]: value }))} markAllPresent={markAllPresent} save={saveAttendance} saving={saving} />}
         {view === 'history' && <History records={filteredHistory} students={students} history={history} search={search} setSearch={setSearch} studentFilter={studentFilter} setStudentFilter={setStudentFilter} statusFilter={statusFilter} setStatusFilter={setStatusFilter} selectedStudent={selectedStudent} onChooseStudent={setSelectedStudent} copy={copy} />}
@@ -227,9 +239,9 @@ export default function TeacherStudentAttendanceWorkspace() {
 
 function Overview({ courses, selectedCourse, students, summary, courseRate, copy, onChoose }) {
   return <div className="mt-6 space-y-6">
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric label={copy.students} value={students.length} detail={copy.active} tone="mint" /><Metric label={copy.attendance} value={`${summary.rate}%`} detail={`${summary.present}/${summary.total || 0} ${copy.present.toLowerCase()}`} tone="navy" /><Metric label={copy.present} value={summary.present} detail={copy.today} tone="mint" /><Metric label={copy.absent} value={summary.absent} detail={copy.today} tone="coral" /></div>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric label={copy.students} value={students.length} detail={copy.active} tone="mint" /><Metric label={copy.attendance} value={summary.rate == null ? '—' : `${summary.rate}%`} detail={summary.recorded ? `${summary.recorded}/${summary.total} ${copy.recorded}` : copy.noAttendanceToday} tone="navy" /><Metric label={copy.present} value={summary.present} detail={summary.recorded ? copy.today : copy.noAttendanceToday} tone="mint" /><Metric label={copy.absent} value={summary.absent} detail={summary.recorded ? copy.today : copy.noAttendanceToday} tone="coral" /></div>
     <div><div className="mb-3 flex items-end justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[.2em] text-coral">{copy.choose}</p><h3 className="mt-1 text-xl font-black text-ink dark:text-white">{copy.classes}</h3></div><span className="text-xs font-bold text-slate-400">{courses.length} {copy.classGroup}</span></div>
-      <div className="grid gap-4 lg:grid-cols-2">{courses.map((course) => { const selected = course.id === selectedCourse?.id; const count = selected ? students.length : course._count?.enrollments ?? 0; return <article key={course.id} className={`group rounded-2xl border bg-white/85 p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg dark:bg-slate-900/70 ${selected ? 'border-[#65d4b5] ring-4 ring-[#dff8ee]' : 'border-slate-200 dark:border-slate-700'}`}><div className="flex items-start justify-between gap-4"><div className="flex min-w-0 items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#10243f] text-[#a5f1dc]"><Icon><path d="M4 5.5 12 2l8 3.5v6L12 15l-8-3.5v-6Z" /><path d="M7 13v4.5L12 20l5-2.5V13" /></Icon></span><div className="min-w-0"><p className="truncate text-lg font-black text-ink dark:text-white">{course.courseName}</p><p className="mt-1 text-xs font-bold text-slate-400">{course.courseCode} · {course.teacher?.user?.fullName || copy.teacher}</p></div></div><span className="rounded-full bg-[#dff8ee] px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-800">{copy.active}</span></div><div className="mt-5 grid grid-cols-3 gap-2 text-xs"><div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"><p className="text-slate-400">{copy.students}</p><p className="mt-1 text-lg font-black text-ink dark:text-white">{count}</p></div><div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"><p className="text-slate-400">{copy.attendance}</p><p className="mt-1 text-lg font-black text-ink dark:text-white">{selected ? `${courseRate}%` : '—'}</p></div><div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"><p className="text-slate-400">{copy.schedule}</p><p className="mt-1 truncate font-black text-ink dark:text-white">{course.startDate ? new Date(course.startDate).toLocaleDateString() : '—'}</p></div></div><button type="button" onClick={() => onChoose(course.id, 'take')} className="mt-5 inline-flex items-center gap-2 text-sm font-black text-[#1a876e] transition group-hover:gap-3">{copy.open}<span aria-hidden="true">→</span></button></article>; })}</div>
+      <div className="grid gap-4 lg:grid-cols-2">{courses.map((course) => { const selected = course.id === selectedCourse?.id; const count = selected ? students.length : course._count?.enrollments ?? 0; return <article key={course.id} className={`group rounded-2xl border bg-white/85 p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg dark:bg-slate-900/70 ${selected ? 'border-[#65d4b5] ring-4 ring-[#dff8ee]' : 'border-slate-200 dark:border-slate-700'}`}><div className="flex items-start justify-between gap-4"><div className="flex min-w-0 items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#10243f] text-[#a5f1dc]"><Icon><path d="M4 5.5 12 2l8 3.5v6L12 15l-8-3.5v-6Z" /><path d="M7 13v4.5L12 20l5-2.5V13" /></Icon></span><div className="min-w-0"><p className="truncate text-lg font-black text-ink dark:text-white">{course.courseName}</p><p className="mt-1 text-xs font-bold text-slate-400">{course.courseCode} · {course.teacher?.user?.fullName || copy.teacher}</p></div></div><span className="rounded-full bg-[#dff8ee] px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-800">{copy.active}</span></div><div className="mt-5 grid grid-cols-3 gap-2 text-xs"><div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"><p className="text-slate-400">{copy.students}</p><p className="mt-1 text-lg font-black text-ink dark:text-white">{count}</p></div><div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"><p className="text-slate-400">{copy.attendance}</p><p className="mt-1 text-lg font-black text-ink dark:text-white">{selected && courseRate != null ? `${courseRate}%` : '—'}</p><p className="mt-0.5 text-[10px] font-semibold text-slate-400">{copy.allTime}</p></div><div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"><p className="text-slate-400">{copy.started}</p><p className="mt-1 truncate font-black text-ink dark:text-white">{course.startDate ? new Date(course.startDate).toLocaleDateString() : '—'}</p></div></div><button type="button" onClick={() => onChoose(course.id, 'take')} className="mt-5 inline-flex min-h-10 items-center gap-2 text-sm font-black text-[#1a876e] transition group-hover:gap-3">{copy.open}<span aria-hidden="true">→</span></button></article>; })}</div>
     </div>
   </div>;
 }
