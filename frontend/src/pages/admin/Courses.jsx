@@ -16,7 +16,7 @@ import { isImageTooLarge } from '../../utils/fileValidation';
 
 const API_ORIGIN = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 const mediaUrl = (path) => path?.startsWith('http') ? path : `${API_ORIGIN}${path || ''}`;
-const emptyForm = { courseCode: '', courseName: '', description: '', category: '', level: 'Beginner', tags: '', durationWeeks: '', teacherId: '', startDate: '2026-09-01', endDate: '2027-01-31', status: 'ACTIVE', paymentEnabled: true, price: '1.00', currency: 'USD', monthlyPaymentEnabled: false, monthlyPrice: '', discountPercent: '0', discountStart: '', discountEnd: '', telegramChatId: '', image: null };
+const emptyForm = { courseCode: '', courseName: '', description: '', category: '', level: 'Beginner', tags: '', durationWeeks: '', maxStudents: '', teacherId: '', startDate: '2026-09-01', endDate: '2027-01-31', status: 'ACTIVE', paymentEnabled: true, price: '1.00', currency: 'USD', monthlyPaymentEnabled: false, monthlyPrice: '', discountPercent: '0', discountStart: '', discountEnd: '', telegramChatId: '', image: null };
 const previewCode = (prefix) => `${prefix}-${(globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 8).toUpperCase()}`;
 const courseFormData = (values, file) => {
   const data = new FormData();
@@ -175,6 +175,7 @@ export default function Courses() {
       level: course.level || 'Beginner',
       tags: course.tags || '',
       durationWeeks: course.durationWeeks ? String(course.durationWeeks) : '',
+      maxStudents: course.maxStudents ? String(course.maxStudents) : '',
       teacherId: course.teacherId,
       startDate: course.startDate.slice(0, 10),
       endDate: course.endDate.slice(0, 10),
@@ -316,6 +317,7 @@ export default function Courses() {
             <Field label={language === 'km' ? 'ប្រភេទវគ្គសិក្សា' : 'Course category'} hint={language === 'km' ? 'ឧ. Programming, Web Development' : 'Shown as the course category on public cards.'}><input value={form.category} className="input mt-2" placeholder={language === 'km' ? 'ឧ. Programming' : 'e.g. Programming'} onChange={updateField('category')} /></Field>
             <Field label={language === 'km' ? 'កម្រិតសិក្សា' : 'Learning level'}><select value={form.level} className="input mt-2" onChange={updateField('level')}><option value="Beginner">{language === 'km' ? 'កម្រិតដំបូង' : 'Beginner'}</option><option value="Intermediate">{language === 'km' ? 'កម្រិតមធ្យម' : 'Intermediate'}</option><option value="Advanced">{language === 'km' ? 'កម្រិតខ្ពស់' : 'Advanced'}</option><option value="All levels">{language === 'km' ? 'គ្រប់កម្រិត' : 'All levels'}</option></select></Field>
             <Field label={language === 'km' ? 'រយៈពេល (សប្ដាហ៍)' : 'Duration (weeks)'}><input min="1" max="260" type="number" value={form.durationWeeks} className="input mt-2" placeholder="12" onChange={updateField('durationWeeks')} /></Field>
+            <Field label={language === 'km' ? 'ចំនួនសិស្សអតិបរមា' : 'Maximum students'} hint={language === 'km' ? 'ទុកទទេ ប្រសិនបើមិនកំណត់ចំនួន។' : 'Leave blank for unlimited enrollment; full courses offer a waitlist.'}><input min="1" max="100000" type="number" value={form.maxStudents} className="input mt-2" placeholder={language === 'km' ? 'មិនកំណត់' : 'Unlimited'} onChange={updateField('maxStudents')} /></Field>
             <Field label={t('assignedTeacher')}><select required value={form.teacherId} className="input mt-2" onChange={updateField('teacherId')}><option value="">{t('selectTeacher')}</option>{teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.user.fullName}</option>)}</select></Field>
             <Field label={t('courseStatus')}><select value={form.status} className="input mt-2" onChange={updateField('status')}><option value="ACTIVE">{t('active')}</option><option value="COMPLETED">{t('completed')}</option><option value="CANCELLED">{t('cancelled')}</option></select></Field>
             <Field label={t('coursePrice')} hint={t('paymentRequiredHint')}><input required min="0.01" step="0.01" type="number" value={form.price} className="input mt-2" onChange={updateField('price')} /></Field>

@@ -75,8 +75,18 @@ export class PaymentService {
     if (!course) throw new NotFoundException('This course is not available for purchase.');
     if (!isCoursePaymentOpen(course.endDate, course.paymentEnabled)) throw new ConflictException('Course payment is closed by the administrator or because this course has ended.');
     const currentEnrollment = await this.prisma.enrollment.findUnique({ where: { courseId_studentId: { courseId, studentId: student.id } } });
-    await assertCoursePrerequisitesCompleted(this.prisma, courseId, student.id);
     if (paymentPlan === CoursePaymentPlan.FULL && currentEnrollment?.status === 'ACTIVE') throw new ConflictException('You have already purchased this course.');
+    await assertCoursePrerequisitesCompleted(this.prisma, courseId, student.id);
+    if (currentEnrollment?.status !== 'ACTIVE' && course.maxStudents) {
+      const [enrolled, cartReservations, directReservations] = await Promise.all([
+        this.prisma.enrollment.count({ where: { courseId, status: 'ACTIVE' } }),
+        this.prisma.businessOrderItem.count({ where: { courseId, order: { status: PaymentStatus.PENDING, expiresAt: { gt: new Date() } } } }),
+        this.prisma.coursePayment.count({ where: { courseId, studentId: { not: student.id }, status: PaymentStatus.PENDING, expiresAt: { gt: new Date() } } }),
+      ]);
+      if (enrolled + cartReservations + directReservations >= course.maxStudents) {
+        throw new ConflictException('This course is full. Join its waitlist for the next available place.');
+      }
+    }
 
     const pricing = getCoursePricing(course);
     const billingPeriod = paymentPlan === CoursePaymentPlan.MONTHLY ? this.currentBillingPeriod() : null;
@@ -146,6 +156,129 @@ export class PaymentService {
       return this.toPublicCoursePayment(failed, { message });
     }
     return this.toPublicCoursePayment(payment, { message });
+  }
+
+  async createBusinessOrder(userId: string, couponCode?: string, referralCode?: string) {
+    const cart = await this.prisma.businessCartItem.findMany({ where: { userId }, include: { course: true, plan: true }, orderBy: { createdAt: 'asc' } });
+    if (!cart.length) throw new BadRequestException('Your cart is empty.');
+    if (cart.filter((entry) => entry.planId).length > 1) throw new BadRequestException('Only one subscription plan can be purchased in a checkout.');
+    const pending = await this.prisma.businessOrder.findFirst({ where: { userId, status: PaymentStatus.PENDING, expiresAt: { gt: new Date() } }, orderBy: { createdAt: 'desc' } });
+    if (pending) throw new ConflictException('You already have an unpaid invoice. Finish or wait for it to expire before creating another.');
+
+    const settings = await this.bakong.resolve();
+    const lines: Array<{ type: 'COURSE' | 'SUBSCRIPTION'; courseId?: string; planId?: string; title: string; amount: number; currency: string; teacherId?: string }> = [];
+    const student = await this.prisma.student.findUnique({ where: { userId }, select: { id: true } });
+    for (const entry of cart) {
+      if (Boolean(entry.courseId) === Boolean(entry.planId)) throw new BadRequestException('Each cart item must contain exactly one course or plan.');
+      if (entry.course) {
+        const course = entry.course;
+        if (course.status !== 'ACTIVE' || !isCoursePaymentOpen(course.endDate, course.paymentEnabled)) throw new ConflictException(`${course.courseName} is not accepting payments.`);
+        if (student) {
+          const enrollment = await this.prisma.enrollment.findUnique({ where: { courseId_studentId: { courseId: course.id, studentId: student.id } }, select: { status: true } });
+          if (enrollment?.status === 'ACTIVE') throw new ConflictException(`You already have access to ${course.courseName}.`);
+        }
+        await assertCoursePrerequisitesCompleted(this.prisma, course.id, student?.id);
+        const pricing = getCoursePricing(course);
+        const amount = Number(pricing.salePrice);
+        if (!Number.isFinite(amount) || amount <= 0) throw new BadRequestException(`${course.courseName} has an invalid price.`);
+        const currency = this.normalizedCurrency(course.currency);
+        if (course.maxStudents) {
+          const [enrolled, reserved, directReservations] = await Promise.all([
+            this.prisma.enrollment.count({ where: { courseId: course.id, status: 'ACTIVE' } }),
+            this.prisma.businessOrderItem.count({ where: { courseId: course.id, order: { status: PaymentStatus.PENDING, expiresAt: { gt: new Date() } } } }),
+            this.prisma.coursePayment.count({ where: { courseId: course.id, status: PaymentStatus.PENDING, expiresAt: { gt: new Date() } } }),
+          ]);
+          if (enrolled + reserved + directReservations >= course.maxStudents) throw new ConflictException(`${course.courseName} is full. Join its waitlist for the next available place.`);
+        }
+        lines.push({ type: 'COURSE', courseId: course.id, title: course.courseName, amount, currency, teacherId: course.teacherId });
+      } else if (entry.plan?.active) {
+        const plan = entry.plan;
+        const amount = Number(plan.price);
+        if (!Number.isFinite(amount) || amount <= 0) throw new BadRequestException(`${plan.name} has an invalid price.`);
+        lines.push({ type: 'SUBSCRIPTION', planId: plan.id, title: plan.name, amount, currency: this.normalizedCurrency(plan.currency) });
+      } else {
+        throw new ConflictException('A subscription in your cart is no longer available.');
+      }
+    }
+    const currencies = new Set(lines.map((line) => line.currency));
+    if (currencies.size !== 1) throw new BadRequestException('A cart can only contain items in one currency. Remove USD or KHR items so the currency matches.');
+    const currency = lines[0].currency;
+    const activeSubscriptions = await this.prisma.userSubscription.findMany({ where: { userId, status: 'PAID', startsAt: { lte: new Date() }, endsAt: { gt: new Date() } }, include: { plan: { select: { courseDiscount: true } } } });
+    const membershipDiscount = Math.max(0, ...activeSubscriptions.map((subscription) => Number(subscription.plan.courseDiscount || 0)));
+    if (membershipDiscount > 0) {
+      for (const line of lines) if (line.type === 'COURSE') line.amount = Number((line.amount * (1 - membershipDiscount / 100)).toFixed(2));
+    }
+    const subtotal = Number(lines.reduce((sum, line) => sum + line.amount, 0).toFixed(2));
+    let discountAmount = 0;
+    let coupon: any = null;
+    const normalizedCoupon = String(couponCode || '').trim().toUpperCase();
+    if (normalizedCoupon) {
+      coupon = await this.prisma.businessCoupon.findUnique({ where: { code: normalizedCoupon }, include: { _count: { select: { redemptions: true } } } });
+      const now = new Date();
+      if (!coupon?.active || (coupon.startsAt && coupon.startsAt > now) || (coupon.endsAt && coupon.endsAt <= now)) throw new BadRequestException('This coupon is not active.');
+      if (coupon.maxRedemptions) {
+        const pendingUses = await this.prisma.businessOrder.count({ where: { couponCode: coupon.code, status: PaymentStatus.PENDING, expiresAt: { gt: now } } });
+        if (coupon._count.redemptions + pendingUses >= coupon.maxRedemptions) throw new BadRequestException('This coupon has reached its redemption limit.');
+      }
+      if (coupon.currency !== currency && coupon.discountType === 'FIXED') throw new BadRequestException(`This fixed discount is only valid for ${coupon.currency}.`);
+      if (coupon.courseId && !lines.some((line) => line.courseId === coupon.courseId)) throw new BadRequestException('This coupon does not apply to items in your cart.');
+      if (await this.prisma.couponRedemption.findUnique({ where: { couponId_userId: { couponId: coupon.id, userId } } })) throw new ConflictException('You already used this coupon.');
+      const eligibleSubtotal = lines.filter((line) => !coupon.courseId || line.courseId === coupon.courseId).reduce((sum, line) => sum + line.amount, 0);
+      const value = Number(coupon.discountValue);
+      discountAmount = coupon.discountType === 'PERCENT' ? eligibleSubtotal * value / 100 : Math.min(eligibleSubtotal, value);
+      discountAmount = Number(Math.min(subtotal, Math.max(0, discountAmount)).toFixed(2));
+    }
+    const amount = Number((subtotal - discountAmount).toFixed(2));
+    if (amount <= 0) throw new BadRequestException('The final invoice amount must be greater than zero.');
+    const couponEligibleLines = lines.filter((line) => !coupon?.courseId || line.courseId === coupon.courseId);
+    const couponEligibleSubtotal = couponEligibleLines.reduce((sum, line) => sum + line.amount, 0);
+    const normalizedReferral = String(referralCode || '').trim().toUpperCase();
+    if (normalizedReferral) {
+      const referral = await this.prisma.referralCode.findUnique({ where: { code: normalizedReferral } });
+      if (!referral || referral.userId === userId) throw new BadRequestException('Enter a valid referral code from another user.');
+      const student = await this.prisma.student.findUnique({ where: { userId }, select: { id: true } });
+      const [previousOrder, previousCoursePayment] = await Promise.all([
+        this.prisma.businessOrder.findFirst({ where: { userId, status: PaymentStatus.PAID }, select: { id: true } }),
+        student ? this.prisma.coursePayment.findFirst({ where: { studentId: student.id, status: PaymentStatus.PAID }, select: { id: true } }) : Promise.resolve(null),
+      ]);
+      if (previousOrder || previousCoursePayment) throw new BadRequestException('Referral rewards are available on a learner’s first paid purchase only.');
+    }
+    const invoiceNumber = `CF-${Date.now().toString().slice(-9)}-${randomUUID().slice(0, 4).toUpperCase()}`;
+    const expiresAt = this.paymentExpiry(settings);
+    const generated = this.generateKhqr({ amount, currencyName: currency, invoiceNumber, expiresAt, purpose: 'CampusFlow order', terminalLabel: 'Course checkout' }, settings);
+    const order = await this.prisma.businessOrder.create({
+      data: {
+        userId, invoiceNumber, publicToken: randomUUID(), qrString: generated.qr, md5Hash: generated.md5,
+        subtotal, discountAmount, amount, currency, expiresAt, referralCode: normalizedReferral || null,
+        couponCode: coupon?.code || null,
+        items: { create: lines.map((line) => {
+          const lineCouponShare = couponEligibleSubtotal > 0 && couponEligibleLines.includes(line) ? discountAmount * line.amount / couponEligibleSubtotal : 0;
+          const commissionBase = Math.max(0, line.amount - lineCouponShare);
+          return { type: line.type, courseId: line.courseId, planId: line.planId, title: line.title, unitAmount: line.amount, currency: line.currency, teacherId: line.teacherId, commissionAmount: line.type === 'COURSE' ? Number((commissionBase * 0.1).toFixed(2)) : 0 };
+        }) },
+      }, include: { items: true },
+    });
+    return this.toPublicBusinessOrder(order);
+  }
+
+  async getBusinessOrder(publicToken: string, userId: string) {
+    return this.toPublicBusinessOrder(await this.expireBusinessOrder(publicToken, userId));
+  }
+
+  async checkBusinessOrder(publicToken: string, userId: string) {
+    const order = await this.expireBusinessOrder(publicToken, userId);
+    if (order.status !== PaymentStatus.PENDING) return this.toPublicBusinessOrder(order);
+    const result = await this.checkBakong(order.md5Hash);
+    if (!result.enabled) return this.toPublicBusinessOrder(order, { verification: 'not_configured', message: 'Bakong verification is not configured yet. Please contact admin support.' });
+    if (result.rateLimited) return this.toPublicBusinessOrder(order, { verification: 'rate_limited', message: result.message });
+    if (result.unavailable) return this.toPublicBusinessOrder(order, { verification: 'unavailable', message: result.message || 'Payment verification is temporarily unavailable. Please contact admin support.' });
+    if (result.data) return this.confirmBusinessOrder(order, result.data, result.config);
+    const message = result.message || 'Payment is still pending.';
+    if (/failed/i.test(message)) {
+      const failed = await this.prisma.businessOrder.update({ where: { id: order.id }, data: { status: PaymentStatus.FAILED }, include: { items: true } });
+      return this.toPublicBusinessOrder(failed, { message });
+    }
+    return this.toPublicBusinessOrder(order, { message });
   }
 
   async createVideoLessonPayment(videoLessonId: string, userId: string, refresh = false) {
@@ -316,6 +449,7 @@ export class PaymentService {
         await tx.paymentTransaction.create({ data: { transactionHash, paymentType: 'COURSE', paymentId: current.id } });
         const updated = await tx.coursePayment.update({ where: { id: current.id }, data: { status: PaymentStatus.PAID, paidAt: new Date(), transactionHash, fromAccountId: validation.fromAccountId, toAccountId: validation.toAccountId }, include: { course: true, student: { select: { userId: true } } } });
         await tx.enrollment.upsert({ where: { courseId_studentId: { courseId: updated.courseId, studentId: updated.studentId } }, update: { status: 'ACTIVE', enrollmentDate: new Date() }, create: { courseId: updated.courseId, studentId: updated.studentId, status: 'ACTIVE' } });
+        await tx.teacherCommission.create({ data: { teacherId: updated.course.teacherId, coursePaymentId: updated.id, amount: Number((Number(updated.amount) * 0.1).toFixed(2)), currency: updated.currency, rate: 10 } });
         return { payment: updated, newlyPaid: true };
       });
       if (!result.newlyPaid) return this.toPublicCoursePayment(result.payment);
@@ -324,6 +458,65 @@ export class PaymentService {
       return this.toPublicCoursePayment(result.payment, { message: 'Payment confirmed. The course is now unlocked.', enrolled: true });
     } catch (error) {
       if (this.isUniqueConstraintError(error)) throw new ConflictException('This Bakong transaction has already been used.');
+      throw error;
+    }
+  }
+
+  private async confirmBusinessOrder(order: any, transaction: any, settings: BakongRuntimeConfig) {
+    const validation = this.validateBakongTransaction(order, transaction, settings);
+    if (validation.configurationError) return this.toPublicBusinessOrder(order, { verification: 'not_configured', message: 'Bakong merchant verification is not configured. Please contact admin support.' });
+    if (!validation.valid) {
+      this.logger.warn(`Rejected business order ${order.invoiceNumber}: ${validation.reason}`);
+      await this.prisma.businessOrder.updateMany({ where: { id: order.id, status: PaymentStatus.PENDING }, data: { status: PaymentStatus.FAILED } });
+      const failed = await this.prisma.businessOrder.findUniqueOrThrow({ where: { id: order.id }, include: { items: true } });
+      return this.toPublicBusinessOrder(failed, { message: 'Payment details did not match this invoice.' });
+    }
+    const transactionHash = validation.transactionHash;
+    if (!transactionHash) throw new BadRequestException('Bakong returned an invalid transaction hash.');
+    try {
+      const result = await this.prisma.$transaction(async (tx) => {
+        const current = await tx.businessOrder.findUnique({ where: { id: order.id }, include: { items: { include: { plan: true } } } });
+        if (!current) throw new NotFoundException('Business invoice was not found.');
+        if (current.status !== PaymentStatus.PENDING) return { order: current, newlyPaid: false };
+        await tx.paymentTransaction.create({ data: { transactionHash, paymentType: 'BUSINESS_ORDER', paymentId: current.id } });
+        const paid = await tx.businessOrder.update({ where: { id: current.id }, data: { status: PaymentStatus.PAID, paidAt: new Date(), transactionHash, fromAccountId: validation.fromAccountId, toAccountId: validation.toAccountId }, include: { items: { include: { plan: true } } } });
+        let student = await tx.student.findUnique({ where: { userId: current.userId } });
+        if (paid.items.some((item) => item.type === 'COURSE') && !student) {
+          student = await tx.student.create({ data: { userId: current.userId, studentCode: `STU-${randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}` } });
+        }
+        for (const item of paid.items) {
+          if (item.type === 'COURSE' && item.courseId && student) {
+            await tx.enrollment.upsert({ where: { courseId_studentId: { courseId: item.courseId, studentId: student.id } }, update: { status: 'ACTIVE', enrollmentDate: new Date() }, create: { courseId: item.courseId, studentId: student.id, status: 'ACTIVE' } });
+            if (item.teacherId) await tx.teacherCommission.create({ data: { teacherId: item.teacherId, orderItemId: item.id, amount: item.commissionAmount, currency: item.currency, rate: item.commissionRate } });
+          }
+          if (item.type === 'SUBSCRIPTION' && item.planId && item.plan) {
+            const active = await tx.userSubscription.findFirst({ where: { userId: current.userId, status: 'PAID', endsAt: { gt: new Date() } }, orderBy: { endsAt: 'desc' } });
+            const startsAt = active && active.endsAt > new Date() ? active.endsAt : new Date();
+            const endsAt = new Date(startsAt.getTime() + item.plan.durationDays * 86400000);
+            await tx.userSubscription.create({ data: { userId: current.userId, planId: item.planId, startsAt, endsAt, status: 'PAID' } });
+          }
+        }
+        if (current.couponCode) {
+          const coupon = await tx.businessCoupon.findUnique({ where: { code: current.couponCode } });
+          if (coupon && !await tx.couponRedemption.findUnique({ where: { couponId_userId: { couponId: coupon.id, userId: current.userId } } })) {
+            // Honor a paid invoice even if a concurrent checkout crossed the advertised limit.
+            await tx.couponRedemption.create({ data: { couponId: coupon.id, userId: current.userId, orderId: current.id, amount: current.discountAmount } });
+          }
+        }
+        if (current.referralCode) {
+          const referral = await tx.referralCode.findUnique({ where: { code: current.referralCode } });
+          if (referral && referral.userId !== current.userId) {
+            await tx.referralReward.create({ data: { referrerId: referral.userId, referredUserId: current.userId, orderId: current.id, amount: Number((Number(current.amount) * 0.05).toFixed(2)), currency: current.currency } });
+          }
+        }
+        await tx.businessCartItem.deleteMany({ where: { userId: current.userId } });
+        return { order: paid, newlyPaid: true };
+      }, { isolationLevel: 'Serializable' });
+      if (!result.newlyPaid) return this.toPublicBusinessOrder(result.order);
+      this.logger.log(`Confirmed business invoice ${result.order.invoiceNumber} (hash …${transactionHash.slice(-8)})`);
+      return this.toPublicBusinessOrder(result.order, { message: 'Payment confirmed. Your order is complete.' });
+    } catch (error) {
+      if (this.isUniqueConstraintError(error)) throw new ConflictException('This Bakong transaction or coupon redemption has already been used.');
       throw error;
     }
   }
@@ -446,6 +639,14 @@ export class PaymentService {
     return payment;
   }
 
+  private async expireBusinessOrder(publicToken: string, userId: string) {
+    const order = await this.prisma.businessOrder.findUnique({ where: { publicToken }, include: { items: true } });
+    if (!order) throw new NotFoundException('Business invoice was not found.');
+    if (order.userId !== userId) throw new ForbiddenException('You can only view your own invoice.');
+    if (order.status === PaymentStatus.PENDING && order.expiresAt <= new Date()) return this.prisma.businessOrder.update({ where: { id: order.id }, data: { status: PaymentStatus.EXPIRED }, include: { items: true } });
+    return order;
+  }
+
   private toPublicPayment(payment: any, extra: Record<string, unknown> = {}) {
     return { id: payment.id, publicToken: payment.publicToken, invoiceNumber: payment.invoiceNumber, qrString: payment.qrString, amount: payment.amount.toString(), currency: payment.currency, status: payment.status, expiresAt: payment.expiresAt, paidAt: payment.paidAt, provider: 'KHQR', ...extra };
   }
@@ -453,6 +654,25 @@ export class PaymentService {
   private toPublicCoursePayment(payment: any, extra: Record<string, unknown> = {}) {
     const pricing = payment.course ? getCoursePricing(payment.course) : null;
     return { ...this.toPublicPayment(payment, extra), courseId: payment.courseId, courseName: payment.course?.courseName, courseCode: payment.course?.courseCode, paymentPlan: payment.paymentPlan || CoursePaymentPlan.FULL, billingPeriod: payment.billingPeriod || null, monthlyPaymentEnabled: payment.course?.monthlyPaymentEnabled ?? false, monthlyPrice: payment.course?.monthlyPrice?.toString() || null, fullCourseAmount: pricing?.salePrice?.toString() || null, paymentOpen: isCoursePaymentOpen(payment.course?.endDate, payment.course?.paymentEnabled) };
+  }
+
+  private toPublicBusinessOrder(order: any, extra: Record<string, unknown> = {}) {
+    return {
+      id: order.id,
+      publicToken: order.publicToken,
+      invoiceNumber: order.invoiceNumber,
+      qrString: order.qrString,
+      subtotal: order.subtotal?.toString(),
+      discountAmount: order.discountAmount?.toString(),
+      amount: order.amount?.toString(),
+      currency: order.currency,
+      status: order.status,
+      expiresAt: order.expiresAt,
+      paidAt: order.paidAt,
+      provider: 'KHQR',
+      items: (order.items || []).map((item: any) => ({ type: item.type, title: item.title, amount: item.unitAmount?.toString(), currency: item.currency })),
+      ...extra,
+    };
   }
 
   private toPublicVideoLessonPayment(payment: any, extra: Record<string, unknown> = {}) {

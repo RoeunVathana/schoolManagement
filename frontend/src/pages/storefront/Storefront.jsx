@@ -784,6 +784,7 @@ export default function Storefront() {
                 placeholder={copy.search}
               />
             </label>
+            <Link to="/plans" className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#10243f] px-4 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#229ed9] dark:bg-[#229ed9]">{language === 'km' ? 'កន្ត្រក និងគម្រោង' : 'Plans & cart'} →</Link>
           </div>
 
           {error && <ErrorState message={error} fallback={copy.genericError} compact />}

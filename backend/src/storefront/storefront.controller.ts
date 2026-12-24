@@ -48,6 +48,7 @@ export class StorefrontController {
           level: true,
           tags: true,
           durationWeeks: true,
+          maxStudents: true,
           startDate: true,
           endDate: true,
           imageUrl: true,
@@ -60,7 +61,7 @@ export class StorefrontController {
           monthlyPaymentEnabled: true,
           monthlyPrice: true,
           teacher: { select: { specialization: true, user: { select: { fullName: true, profileImageUrl: true } } } },
-          _count: { select: { enrollments: true, assignments: true, exams: true, materials: true } },
+          _count: { select: { enrollments: { where: { status: 'ACTIVE' } }, assignments: true, exams: true, materials: true } },
         },
         orderBy: { createdAt: 'desc' },
         take: 100,
@@ -83,6 +84,7 @@ export class StorefrontController {
           level: true,
           tags: true,
           durationWeeks: true,
+          maxStudents: true,
           startDate: true,
           endDate: true,
           imageUrl: true,
@@ -95,7 +97,7 @@ export class StorefrontController {
           monthlyPaymentEnabled: true,
           monthlyPrice: true,
           teacher: { select: { specialization: true, user: { select: { fullName: true, email: true, profileImageUrl: true } } } },
-          _count: { select: { enrollments: true } },
+          _count: { select: { enrollments: { where: { status: 'ACTIVE' } } } },
         },
       });
       return this.withPricing(course);

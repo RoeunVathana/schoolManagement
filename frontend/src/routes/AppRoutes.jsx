@@ -22,6 +22,8 @@ const Users = lazy(() => import('../pages/admin/Users'));
 const AdminSimple = lazy(() => import('../pages/admin/Simple'));
 const AdminLearningManagement = lazy(() => import('../pages/admin/LearningManagement'));
 const AdminVideoLessons = lazy(() => import('../pages/admin/VideoLessons'));
+const AdminBusinessManagement = lazy(() => import('../pages/admin/BusinessManagement'));
+const TeacherEarnings = lazy(() => import('../pages/teacher/Earnings'));
 const AdminCurriculum = lazy(() => import('../pages/admin/Curriculum'));
 const AdminTelegramSettings = lazy(() => import('../pages/admin/TelegramSettings'));
 const AdminMailSettings = lazy(() => import('../pages/admin/MailSettings'));
@@ -43,6 +45,7 @@ const StudentSimple = lazy(() => import('../pages/student/Simple'));
 const StudentCertificates = lazy(() => import('../pages/student/Certificates'));
 const Profile = lazy(() => import('../pages/profile/Profile'));
 const Storefront = lazy(() => import('../pages/storefront/Storefront'));
+const BusinessStore = lazy(() => import('../pages/storefront/BusinessStore'));
 const VideoLessonStore = lazy(() => import('../pages/storefront/VideoLessonStore'));
 const SubjectLibrary = lazy(() => import('../pages/storefront/SubjectLibrary'));
 const CourseReader = lazy(() => import('../pages/course/CourseReader'));
@@ -57,6 +60,9 @@ const CommunityLanding = lazy(() => import('../pages/community/CommunityLanding'
 const Groups = lazy(() => import('../pages/community/Groups'));
 const NotFound = lazy(() => import('../pages/NotFound'));
 
+// DEV NOTE: Keep the public/protected boundary explicit. RoleRoute is the
+// authorization boundary; page components should not be relied on to protect
+// a route when a new dashboard page is added.
 function Home() { const { user } = useAuth(); return <Navigate to={roleHome(user?.role)} replace />; }
 
 export default function AppRoutes() {
@@ -76,6 +82,7 @@ export default function AppRoutes() {
     <Route path="/academy" element={<Navigate to="/course/html" replace />} />
     <Route path="/courses" element={<Storefront />} />
     <Route path="/courses/:id" element={<Storefront />} />
+    <Route path="/plans" element={<BusinessStore />} />
     <Route path="/language-videos" element={<VideoLessonStore />} />
     <Route path="/about" element={<About />} />
     <Route path="/contact" element={<Contact />} />
@@ -92,6 +99,7 @@ export default function AppRoutes() {
           <Route path="admin/teachers" element={<Teachers />} />
           <Route path="admin/courses" element={<Courses />} />
           <Route path="admin/learning-paths" element={<AdminLearningPaths />} />
+          <Route path="admin/business" element={<AdminBusinessManagement />} />
           <Route path="admin/curriculum" element={<AdminCurriculum />} />
           <Route path="admin/users" element={<Users />} />
           <Route path="admin/telegram-settings" element={<AdminTelegramSettings />} />
@@ -114,6 +122,7 @@ export default function AppRoutes() {
       <Route element={<RoleRoute role="TEACHER" />}>
         <Route element={<TeacherLayout />}>
           <Route path="teacher/dashboard" element={<TeacherDashboard />} />
+          <Route path="teacher/earnings" element={<TeacherEarnings />} />
           <Route path="teacher/profile" element={<Profile />} />
           <Route path="teacher/attendance" element={<TeacherAttendance />} />
           <Route path="teacher/attendance-records" element={<TeacherAttendanceRecords />} />

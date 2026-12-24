@@ -132,6 +132,15 @@ export class CoursesController {
         data.durationWeeks = value;
       }
     }
+    if (!partial || has('maxStudents')) {
+      const raw = body.maxStudents;
+      if (raw === undefined || raw === null || raw === '') data.maxStudents = null;
+      else {
+        const value = Number(raw);
+        if (!Number.isInteger(value) || value < 1 || value > 100000) throw new BadRequestException('Maximum students must be a whole number between 1 and 100000.');
+        data.maxStudents = value;
+      }
+    }
     return data;
   }
 

@@ -7,6 +7,8 @@ import { BakongSettingsController } from './bakong-settings.controller';
 import { BakongSettingsService } from './bakong-settings.service';
 import { TelegramModule } from '../telegram/telegram.module';
 import { MailModule } from '../mail/mail.module';
+import { BusinessController, BusinessPublicController } from '../business/business.controller';
+import { BusinessService } from '../business/business.service';
 
-@Module({ imports: [ConfigModule, PrismaModule, TelegramModule, MailModule], controllers: [PaymentsController, BakongSettingsController], providers: [PaymentService, BakongSettingsService], exports: [PaymentService, BakongSettingsService] })
+@Module({ imports: [ConfigModule, PrismaModule, TelegramModule, MailModule], controllers: [PaymentsController, BakongSettingsController, BusinessController, BusinessPublicController], providers: [PaymentService, BakongSettingsService, BusinessService], exports: [PaymentService, BakongSettingsService, BusinessService] })
 export class PaymentsModule {}

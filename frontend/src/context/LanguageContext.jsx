@@ -22,6 +22,10 @@ dictionary.en.curriculum = 'Curriculum';
 dictionary.en.curriculumPage = 'Manage programming languages, units and lessons.';
 dictionary.km.curriculum = 'កម្មវិធីសិក្សា';
 dictionary.km.curriculumPage = 'គ្រប់គ្រងភាសា ឯកតា និងមេរៀនសរសេរកូដ។';
+dictionary.en.businessManagement = 'Business';
+dictionary.km.businessManagement = 'អាជីវកម្ម';
+dictionary.en.teacherEarnings = 'My earnings';
+dictionary.km.teacherEarnings = 'ប្រាក់ចំណូលរបស់ខ្ញុំ';
 dictionary.en.learningPaths = 'Learning paths';
 dictionary.km.learningPaths = 'ផ្លូវសិក្សា';
 
