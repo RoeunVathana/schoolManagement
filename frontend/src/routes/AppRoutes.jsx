@@ -41,6 +41,7 @@ const TeacherSimple = lazy(() => import('../pages/teacher/Simple'));
 const TeacherCertificates = lazy(() => import('../pages/teacher/Certificates'));
 const StudentDashboard = lazy(() => import('../pages/student/Dashboard'));
 const StudentLearningPaths = lazy(() => import('../pages/student/LearningPaths'));
+const StudentAchievements = lazy(() => import('../pages/student/Achievements'));
 const StudentSimple = lazy(() => import('../pages/student/Simple'));
 const StudentCertificates = lazy(() => import('../pages/student/Certificates'));
 const Profile = lazy(() => import('../pages/profile/Profile'));
@@ -137,6 +138,7 @@ export default function AppRoutes() {
           <Route path="student/profile" element={<Profile />} />
           <Route path="student/dashboard" element={<StudentDashboard />} />
           <Route path="student/learning-paths" element={<StudentLearningPaths />} />
+          <Route path="student/achievements" element={<StudentAchievements />} />
           <Route path="student/certificates" element={<StudentCertificates />} />
           <Route path="student/:section" element={<StudentSimple />} />
         </Route>

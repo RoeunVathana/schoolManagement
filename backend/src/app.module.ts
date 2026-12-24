@@ -42,6 +42,7 @@ import { MailModule } from './mail/mail.module';
 import { CodeRunnerModule } from './code-runner/code-runner.module';
 import { ProgrammingContentModule } from './programming-content/programming-content.module';
 import { SecurityModule } from './security/security.module';
+import { GamificationModule } from './gamification/gamification.module';
 
 @Module({
   imports: [
@@ -85,6 +86,7 @@ import { SecurityModule } from './security/security.module';
     CodeRunnerModule,
     ProgrammingContentModule,
     SecurityModule,
+    GamificationModule,
   ],
   controllers: [RootController, HealthController],
 })

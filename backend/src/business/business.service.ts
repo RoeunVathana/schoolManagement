@@ -120,21 +120,24 @@ export class BusinessService {
   async teacherEarnings(userId: string) {
     const teacher = await this.prisma.teacher.findUnique({ where: { userId }, select: { id: true } });
     if (!teacher) throw new NotFoundException('Teacher profile was not found.');
-    const commissions = await this.prisma.teacherCommission.findMany({
-      where: { teacherId: teacher.id },
-      include: {
-        orderItem: { select: { title: true, order: { select: { invoiceNumber: true, paidAt: true } } } },
-        coursePayment: { select: { invoiceNumber: true, paidAt: true, course: { select: { courseName: true } } } },
-      },
-      orderBy: { createdAt: 'desc' }, take: 200,
-    });
+    const [commissions, grouped] = await Promise.all([
+      this.prisma.teacherCommission.findMany({
+        where: { teacherId: teacher.id },
+        include: {
+          orderItem: { select: { title: true, order: { select: { invoiceNumber: true, paidAt: true } } } },
+          coursePayment: { select: { invoiceNumber: true, paidAt: true, course: { select: { courseName: true } } } },
+        },
+        orderBy: { createdAt: 'desc' }, take: 200,
+      }),
+      this.prisma.teacherCommission.groupBy({ by: ['currency', 'status'], where: { teacherId: teacher.id }, _sum: { amount: true } }),
+    ]);
     const totals: Record<string, { pending: number; approved: number; paid: number }> = {};
-    for (const commission of commissions) {
-      const row = totals[commission.currency] ||= { pending: 0, approved: 0, paid: 0 };
-      const amount = Number(commission.amount);
-      if (commission.status === BusinessRecordStatus.PENDING) row.pending += amount;
-      if (commission.status === BusinessRecordStatus.APPROVED) row.approved += amount;
-      if (commission.status === BusinessRecordStatus.PAID) row.paid += amount;
+    for (const group of grouped) {
+      const row = totals[group.currency] ||= { pending: 0, approved: 0, paid: 0 };
+      const amount = Number(group._sum.amount || 0);
+      if (group.status === BusinessRecordStatus.PENDING) row.pending = amount;
+      if (group.status === BusinessRecordStatus.APPROVED) row.approved = amount;
+      if (group.status === BusinessRecordStatus.PAID) row.paid = amount;
     }
     return { commissions, totals };
   }

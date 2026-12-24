@@ -20,6 +20,8 @@ dashboardLinks.ADMIN.splice(6, 0, ['videoLessons', '/admin/video-lessons', 'mate
 dashboardLinks.ADMIN.splice(5, 0, ['learningPaths', '/admin/learning-paths', 'courses']);
 dashboardLinks.STUDENT.splice(6, 0, ['learningPaths', '/student/learning-paths', 'courses']);
 dashboardLinks.CUSTOMER.splice(6, 0, ['learningPaths', '/student/learning-paths', 'courses']);
+dashboardLinks.STUDENT.splice(7, 0, ['achievements', '/student/achievements', 'exams']);
+dashboardLinks.CUSTOMER.splice(7, 0, ['achievements', '/student/achievements', 'exams']);
 dashboardLinks.TEACHER.splice(7, 0, ['teacherEarnings', '/teacher/earnings', 'bakong']);
 
 const iconPaths = {
