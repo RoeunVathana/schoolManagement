@@ -284,6 +284,9 @@ export default function Storefront() {
   const [course, setCourse] = useState(null);
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
+  const [category, setCategory] = useState("");
+  const [level, setLevel] = useState("");
+  const [courseFilters, setCourseFilters] = useState({ categories: [], levels: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [buyBusy, setBuyBusy] = useState("");
@@ -301,6 +304,15 @@ export default function Storefront() {
   useEffect(() => () => {
     if (paymentCloseTimer.current) window.clearTimeout(paymentCloseTimer.current);
   }, []);
+
+  useEffect(() => {
+    if (id) return undefined;
+    let active = true;
+    api.get('/storefront/course-filters', { timeout: 8000 }).then((response) => {
+      if (active) setCourseFilters(unwrap(response) || { categories: [], levels: [] });
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [id]);
 
   useEffect(() => {
     let active = true;
@@ -359,7 +371,7 @@ export default function Storefront() {
         } else {
           const response = await api.get("/storefront/courses", {
             timeout: 8000,
-            params: deferredSearch.trim() ? { search: deferredSearch.trim() } : undefined,
+            params: { ...(deferredSearch.trim() ? { search: deferredSearch.trim() } : {}), ...(category ? { category } : {}), ...(level ? { level } : {}) },
           });
           if (active) setCourses(unwrap(response) || []);
         }
@@ -379,7 +391,7 @@ export default function Storefront() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [id, deferredSearch, user?.id, user?.role]);
+  }, [id, deferredSearch, category, level, user?.id, user?.role]);
 
   const startCoursePayment = async (selectedCourse, plan = "FULL") => {
     if (!isCoursePaymentOpen(selectedCourse)) {
@@ -785,6 +797,19 @@ export default function Storefront() {
               />
             </label>
             <Link to="/plans" className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#10243f] px-4 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#229ed9] dark:bg-[#229ed9]">{language === 'km' ? 'កន្ត្រក និងគម្រោង' : 'Plans & cart'} →</Link>
+          </div>
+
+          <div className="mt-5 flex flex-wrap gap-3">
+            <label className="sr-only" htmlFor="course-category-filter">{language === 'km' ? 'ប្រភេទវគ្គ' : 'Course category'}</label>
+            <select id="course-category-filter" value={category} onChange={(event) => setCategory(event.target.value)} className="min-w-40 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-[#10243f] dark:border-slate-700 dark:bg-[#132238] dark:text-white">
+              <option value="">{language === 'km' ? 'ប្រភេទទាំងអស់' : 'All categories'}</option>
+              {courseFilters.categories.map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
+            <label className="sr-only" htmlFor="course-level-filter">{language === 'km' ? 'កម្រិតវគ្គ' : 'Course level'}</label>
+            <select id="course-level-filter" value={level} onChange={(event) => setLevel(event.target.value)} className="min-w-40 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-[#10243f] dark:border-slate-700 dark:bg-[#132238] dark:text-white">
+              <option value="">{language === 'km' ? 'កម្រិតទាំងអស់' : 'All levels'}</option>
+              {courseFilters.levels.map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
           </div>
 
           {error && <ErrorState message={error} fallback={copy.genericError} compact />}

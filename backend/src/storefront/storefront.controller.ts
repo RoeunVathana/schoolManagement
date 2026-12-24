@@ -1,4 +1,4 @@
-import { Controller, ForbiddenException, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, ForbiddenException, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -20,24 +20,45 @@ export class StorefrontController {
     return { ...course, ...pricing, paymentOpen: isCoursePaymentOpen(course.endDate, course.paymentEnabled) };
   }
 
+  @Get('course-filters')
+  async courseFilters() {
+    return this.cache.remember('cache:storefront:course-filters', 300, async () => {
+      const combinations = await this.prisma.course.groupBy({ by: ['category', 'level'], where: { status: 'ACTIVE' } });
+      return {
+        categories: [...new Set(combinations.map((item) => item.category).filter(Boolean))].sort(),
+        levels: [...new Set(combinations.map((item) => item.level).filter(Boolean))].sort(),
+      };
+    });
+  }
+
   @Get('courses')
-  async listCourses(@Query('search') search?: string) {
-    const term = search?.trim();
-    return this.cache.remember(`cache:storefront:courses:${term?.toLowerCase() || 'all'}`, 30, async () => {
+  async listCourses(@Query('search') search?: string, @Query('category') category?: string, @Query('level') level?: string) {
+    const term = search?.trim() || '';
+    const categoryFilter = category?.trim() || '';
+    const levelFilter = level?.trim() || '';
+    if (term.length > 120 || categoryFilter.length > 100 || levelFilter.length > 100) throw new BadRequestException('Search filters are too long.');
+    return this.cache.remember(`cache:storefront:courses:${JSON.stringify([term.toLowerCase(), categoryFilter.toLowerCase(), levelFilter.toLowerCase()])}`, 30, async () => {
+      // DEV NOTE: Both search branches are parameterized. The full text index
+      // handles words; substring matching keeps partial codes and Khmer usable.
+      const matchingIds = term ? (await this.prisma.$queryRaw<Array<{ id: string }>>`
+        SELECT c.id FROM courses c
+        WHERE c.status = 'ACTIVE'
+          AND (${categoryFilter} = '' OR c.category = ${categoryFilter})
+          AND (${levelFilter} = '' OR c.level = ${levelFilter})
+          AND (
+            to_tsvector('simple', coalesce(c."courseName", '') || ' ' || coalesce(c."courseCode", '') || ' ' || coalesce(c.description, '') || ' ' || coalesce(c.category, '') || ' ' || coalesce(c.tags, '')) @@ plainto_tsquery('simple', ${term})
+            OR strpos(lower(concat_ws(' ', c."courseName", c."courseCode", c.description, c.category, c.tags)), lower(${term})) > 0
+          )
+        ORDER BY ts_rank(to_tsvector('simple', coalesce(c."courseName", '') || ' ' || coalesce(c."courseCode", '') || ' ' || coalesce(c.description, '') || ' ' || coalesce(c.category, '') || ' ' || coalesce(c.tags, '')), plainto_tsquery('simple', ${term})) DESC, c."createdAt" DESC
+        LIMIT 100
+      `).map((row) => row.id) : null;
+      if (matchingIds && !matchingIds.length) return [];
       const courses = await this.prisma.course.findMany({
         where: {
           status: 'ACTIVE',
-          ...(term
-            ? {
-                OR: [
-                  { courseName: { contains: term, mode: 'insensitive' } },
-                  { courseCode: { contains: term, mode: 'insensitive' } },
-                  { description: { contains: term, mode: 'insensitive' } },
-                  { category: { contains: term, mode: 'insensitive' } },
-                  { tags: { contains: term, mode: 'insensitive' } },
-                ],
-              }
-            : {}),
+          ...(matchingIds ? { id: { in: matchingIds } } : {}),
+          ...(categoryFilter ? { category: categoryFilter } : {}),
+          ...(levelFilter ? { level: levelFilter } : {}),
         },
         select: {
           id: true,
@@ -66,7 +87,9 @@ export class StorefrontController {
         orderBy: { createdAt: 'desc' },
         take: 100,
       });
-      return courses.map((course) => this.withPricing(course));
+      const byId = new Map(courses.map((course) => [course.id, course]));
+      return (matchingIds ? matchingIds.map((id) => byId.get(id)).filter((course) => course !== undefined) : courses)
+        .map((course) => this.withPricing(course));
     });
   }
 
