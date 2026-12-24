@@ -7,6 +7,7 @@ import { getCoursePricing } from '../common/course-pricing';
 import { TelegramService } from '../telegram/telegram.service';
 import { MailService } from '../auth/mail.service';
 import { isCoursePaymentOpen } from '../common/course-availability';
+import { assertCoursePrerequisitesCompleted } from '../courses/course-prerequisites';
 import { BakongRuntimeConfig, BakongSettingsService } from './bakong-settings.service';
 
 // The official NBC JavaScript KHQR SDK is CommonJS and does not ship TypeScript declarations.
@@ -74,6 +75,7 @@ export class PaymentService {
     if (!course) throw new NotFoundException('This course is not available for purchase.');
     if (!isCoursePaymentOpen(course.endDate, course.paymentEnabled)) throw new ConflictException('Course payment is closed by the administrator or because this course has ended.');
     const currentEnrollment = await this.prisma.enrollment.findUnique({ where: { courseId_studentId: { courseId, studentId: student.id } } });
+    await assertCoursePrerequisitesCompleted(this.prisma, courseId, student.id);
     if (paymentPlan === CoursePaymentPlan.FULL && currentEnrollment?.status === 'ACTIVE') throw new ConflictException('You have already purchased this course.');
 
     const pricing = getCoursePricing(course);

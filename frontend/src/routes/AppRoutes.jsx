@@ -17,6 +17,7 @@ const AdminDashboard = lazy(() => import('../pages/admin/Dashboard'));
 const Students = lazy(() => import('../pages/admin/Students'));
 const Teachers = lazy(() => import('../pages/admin/Teachers'));
 const Courses = lazy(() => import('../pages/admin/Courses'));
+const AdminLearningPaths = lazy(() => import('../pages/admin/LearningPaths'));
 const Users = lazy(() => import('../pages/admin/Users'));
 const AdminSimple = lazy(() => import('../pages/admin/Simple'));
 const AdminLearningManagement = lazy(() => import('../pages/admin/LearningManagement'));
@@ -37,6 +38,7 @@ const TeacherAttendanceRecords = lazy(() => import('../pages/teacher/TeacherAtte
 const TeacherSimple = lazy(() => import('../pages/teacher/Simple'));
 const TeacherCertificates = lazy(() => import('../pages/teacher/Certificates'));
 const StudentDashboard = lazy(() => import('../pages/student/Dashboard'));
+const StudentLearningPaths = lazy(() => import('../pages/student/LearningPaths'));
 const StudentSimple = lazy(() => import('../pages/student/Simple'));
 const StudentCertificates = lazy(() => import('../pages/student/Certificates'));
 const Profile = lazy(() => import('../pages/profile/Profile'));
@@ -89,6 +91,7 @@ export default function AppRoutes() {
           <Route path="admin/students" element={<Students />} />
           <Route path="admin/teachers" element={<Teachers />} />
           <Route path="admin/courses" element={<Courses />} />
+          <Route path="admin/learning-paths" element={<AdminLearningPaths />} />
           <Route path="admin/curriculum" element={<AdminCurriculum />} />
           <Route path="admin/users" element={<Users />} />
           <Route path="admin/telegram-settings" element={<AdminTelegramSettings />} />
@@ -124,6 +127,7 @@ export default function AppRoutes() {
         <Route element={<StudentLayout />}>
           <Route path="student/profile" element={<Profile />} />
           <Route path="student/dashboard" element={<StudentDashboard />} />
+          <Route path="student/learning-paths" element={<StudentLearningPaths />} />
           <Route path="student/certificates" element={<StudentCertificates />} />
           <Route path="student/:section" element={<StudentSimple />} />
         </Route>

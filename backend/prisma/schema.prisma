@@ -612,6 +612,9 @@ model Course {
   exams                 Exam[]
   announcements         Announcement[]
   coursePayments        CoursePayment[]
+  learningPathItems     LearningPathCourse[]
+  prerequisites         CoursePrerequisite[] @relation("CoursePrerequisites")
+  requiredFor           CoursePrerequisite[] @relation("PrerequisiteFor")
   materials             CourseMaterial[]
   certificates          CourseCertificate[]
   callCooldowns         StudentCallCooldown[]
@@ -621,6 +624,48 @@ model Course {
   @@index([status, createdAt])
   @@map("courses")
 }
+
+model LearningPath {
+  id          String               @id @default(cuid())
+  name        String
+  slug        String               @unique
+  description String?              @db.Text
+  active      Boolean              @default(true)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  courses     LearningPathCourse[]
+
+  @@index([active, createdAt])
+  @@map("learning_paths")
+}
+
+model LearningPathCourse {
+  id        String       @id @default(cuid())
+  pathId    String
+  courseId  String
+  position  Int          @default(0)
+  createdAt DateTime     @default(now())
+  path      LearningPath @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  course    Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([pathId, courseId])
+  @@unique([pathId, position])
+  @@index([courseId])
+  @@map("learning_path_courses")
+}
+
+model CoursePrerequisite {
+  courseId             String
+  prerequisiteCourseId String
+  createdAt            DateTime @default(now())
+  course               Course   @relation("CoursePrerequisites", fields: [courseId], references: [id], onDelete: Cascade)
+  prerequisiteCourse   Course   @relation("PrerequisiteFor", fields: [prerequisiteCourseId], references: [id], onDelete: Cascade)
+
+  @@id([courseId, prerequisiteCourseId])
+  @@index([prerequisiteCourseId])
+  @@map("course_prerequisites")
+}
+
 
 model Enrollment {
   id             String           @id @default(cuid())
