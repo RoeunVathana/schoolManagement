@@ -76,9 +76,9 @@
 
 }
 
-@container business-workspace (min-width: 1180px) {
+@container business-workspace (min-width: 1020px) {
   .business-editor-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
   }
 }
 
