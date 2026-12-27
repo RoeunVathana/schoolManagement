@@ -54,6 +54,48 @@
   flex: 1 1 auto;
 }
 
+.storefront-collection-filter,
+.storefront-collection-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: .8rem;
+  background: #fff;
+  color: #334155;
+  font-size: .78rem;
+  font-weight: 800;
+  line-height: 1.25;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.storefront-collection-filter { padding: .65rem .9rem; }
+.storefront-collection-action { flex: 1 1 7rem; padding: .6rem .75rem; }
+.storefront-collection-filter:hover,
+.storefront-collection-action:hover { border-color: #229ed9; }
+.storefront-collection-filter.is-active,
+.storefront-collection-action.is-selected { border-color: #8de4ca; background: #effcf7; color: #17624e; }
+.storefront-collection-filter span { border-radius: 999px; background: #e2e8f0; padding: .1rem .45rem; font-size: .7rem; }
+.storefront-collection-filter:focus-visible,
+.storefront-collection-action:focus-visible { outline: 3px solid #229ed9; outline-offset: 2px; }
+
+.storefront-compare-table { border-collapse: collapse; table-layout: fixed; }
+.storefront-compare-table th,
+.storefront-compare-table td { width: 30%; border-top: 1px solid #e2e8f0; padding: .9rem 1rem; vertical-align: top; overflow-wrap: anywhere; }
+.storefront-compare-table th:first-child { width: 130px; color: #64748b; font-weight: 800; }
+.storefront-compare-table thead th { background: #f8fafc; color: #10243f; }
+.storefront-compare-table tbody tr:nth-child(even) { background: #f8fafc; }
+
+.dark .storefront-collection-filter,
+.dark .storefront-collection-action { border-color: #475569; background: #132238; color: #e2e8f0; }
+.dark .storefront-collection-filter.is-active,
+.dark .storefront-collection-action.is-selected { border-color: #2f8b78; background: #122e35; color: #a5f1dc; }
+.dark .storefront-compare-table th,
+.dark .storefront-compare-table td { border-color: #334155; }
+.dark .storefront-compare-table thead th,
+.dark .storefront-compare-table tbody tr:nth-child(even) { background: #172840; color: #f1f5f9; }
+
 @media (min-width: 640px) {
   .storefront-course-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

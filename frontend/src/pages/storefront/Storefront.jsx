@@ -42,6 +42,18 @@ const courseTags = (course) => String(course?.tags || "")
   .filter(Boolean)
   .slice(0, 5);
 
+const SAVED_COURSES_KEY = "campusflow:saved-course-ids";
+const COMPARED_COURSES_KEY = "campusflow:compared-course-ids";
+const readCourseIds = (key, limit) => {
+  try {
+    const value = JSON.parse(window.localStorage.getItem(key) || "[]");
+    return Array.isArray(value) ? [...new Set(value.filter((id) => typeof id === "string" && id.length < 100))].slice(0, limit) : [];
+  } catch { return []; }
+};
+const writeCourseIds = (key, ids) => {
+  try { window.localStorage.setItem(key, JSON.stringify(ids)); } catch { /* Browsers can disable local storage. */ }
+};
+
 const formatFileSize = (bytes) => {
   const value = Number(bytes || 0);
   if (!value) return "-";
@@ -287,6 +299,11 @@ export default function Storefront() {
   const [category, setCategory] = useState("");
   const [level, setLevel] = useState("");
   const [courseFilters, setCourseFilters] = useState({ categories: [], levels: [] });
+  const [savedIds, setSavedIds] = useState(() => readCourseIds(SAVED_COURSES_KEY, 30));
+  const [compareIds, setCompareIds] = useState(() => readCourseIds(COMPARED_COURSES_KEY, 3));
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [courseLookup, setCourseLookup] = useState({});
+  const [collectionNotice, setCollectionNotice] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [buyBusy, setBuyBusy] = useState("");
@@ -299,7 +316,50 @@ export default function Storefront() {
   const [purchasedCourseIds, setPurchasedCourseIds] = useState([]);
   const [purchasedCoursePlans, setPurchasedCoursePlans] = useState({});
   const paymentCloseTimer = useRef(null);
-  const storefrontRef = useScrollReveal([id, courses.length, course?.id, loading]);
+  const storefrontRef = useScrollReveal([id, courses.length, course?.id, loading, savedOnly, savedIds.length, compareIds.length]);
+
+  useEffect(() => { writeCourseIds(SAVED_COURSES_KEY, savedIds); }, [savedIds]);
+  useEffect(() => { writeCourseIds(COMPARED_COURSES_KEY, compareIds); }, [compareIds]);
+
+  useEffect(() => {
+    const ids = [...new Set([...savedIds, ...compareIds])].filter((courseId) =>
+      !courses.some((item) => item.id === courseId) && course?.id !== courseId && !Object.prototype.hasOwnProperty.call(courseLookup, courseId));
+    if (!ids.length) return undefined;
+    let active = true;
+    Promise.allSettled(ids.map((courseId) => api.get(`/storefront/courses/${encodeURIComponent(courseId)}`, { timeout: 8000 })))
+      .then((results) => {
+        if (!active) return;
+        setCourseLookup((previous) => {
+          const next = { ...previous };
+          results.forEach((result, index) => { next[ids[index]] = result.status === "fulfilled" ? unwrap(result.value) : null; });
+          return next;
+        });
+      });
+    return () => { active = false; };
+  }, [savedIds, compareIds, courses, course, courseLookup]);
+
+  const knownCourse = (courseId) => courses.find((item) => item.id === courseId) || (course?.id === courseId ? course : null) || courseLookup[courseId];
+  const displayedCourses = savedOnly ? savedIds.map(knownCourse).filter(Boolean) : courses;
+  const unavailableSavedIds = savedOnly ? savedIds.filter((courseId) => Object.prototype.hasOwnProperty.call(courseLookup, courseId) && !knownCourse(courseId)) : [];
+  const comparison = compareIds.map((courseId) => ({ id: courseId, course: knownCourse(courseId) }));
+  const toggleSaved = (selectedCourse) => {
+    setCollectionNotice("");
+    if (savedIds.includes(selectedCourse.id)) setSavedIds(savedIds.filter((courseId) => courseId !== selectedCourse.id));
+    else if (savedIds.length >= 30) setCollectionNotice(language === "km" ? "អាចរក្សាទុកបានរហូតដល់ ៣០ វគ្គ។" : "You can save up to 30 courses on this device.");
+    else setSavedIds([...savedIds, selectedCourse.id]);
+  };
+  const toggleCompared = (selectedCourse) => {
+    setCollectionNotice("");
+    if (compareIds.includes(selectedCourse.id)) setCompareIds(compareIds.filter((courseId) => courseId !== selectedCourse.id));
+    else if (compareIds.length >= 3) setCollectionNotice(language === "km" ? "អាចប្រៀបធៀបបានរហូតដល់ ៣ វគ្គ។" : "Compare up to 3 courses at a time.");
+    else setCompareIds([...compareIds, selectedCourse.id]);
+  };
+
+  useEffect(() => {
+    if (id || !compareIds.length || window.location.hash !== '#course-comparison') return undefined;
+    const frame = window.requestAnimationFrame(() => document.getElementById('course-comparison')?.scrollIntoView({ block: 'start' }));
+    return () => window.cancelAnimationFrame(frame);
+  }, [id, compareIds.length]);
 
   useEffect(() => () => {
     if (paymentCloseTimer.current) window.clearTimeout(paymentCloseTimer.current);
@@ -621,6 +681,11 @@ export default function Storefront() {
               onBuy={buyCourse}
               isPurchased={purchasedCourseIds.includes(course.id)}
               paymentPlan={purchasedCoursePlans[course.id]}
+              isSaved={savedIds.includes(course.id)}
+              isCompared={compareIds.includes(course.id)}
+              onSave={toggleSaved}
+              onCompare={toggleCompared}
+              compareCount={compareIds.length}
             />
           )}
           {!loading && !course && <ErrorState message={error} fallback={copy.genericError} />}
@@ -812,12 +877,23 @@ export default function Storefront() {
             </select>
           </div>
 
-          {error && <ErrorState message={error} fallback={copy.genericError} compact />}
-          {loading && <LoadingState copy={copy} />}
-          {!loading && !error && !courses.length && <EmptyState copy={copy} />}
-          {!loading && !error && courses.length > 0 && (
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <button type="button" aria-pressed={!savedOnly} onClick={() => setSavedOnly(false)} className={`storefront-collection-filter ${!savedOnly ? 'is-active' : ''}`}>{language === 'km' ? 'វគ្គទាំងអស់' : 'All courses'}</button>
+            <button type="button" aria-pressed={savedOnly} onClick={() => { setSavedOnly(true); setSearch(''); setCategory(''); setLevel(''); }} className={`storefront-collection-filter ${savedOnly ? 'is-active' : ''}`}>{language === 'km' ? 'បានរក្សាទុក' : 'Saved courses'} <span>{savedIds.length}</span></button>
+            {compareIds.length > 0 && <a href="#course-comparison" className="rounded-xl bg-[#10243f] px-4 py-2.5 text-xs font-extrabold text-white dark:bg-[#229ed9]">{language === 'km' ? `មើលការប្រៀបធៀប (${compareIds.length})` : `View comparison (${compareIds.length})`} →</a>}
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-300">{language === 'km' ? 'រក្សាទុកនៅលើឧបករណ៍នេះ' : 'Saved on this device'}</span>
+          </div>
+          {collectionNotice && <p role="status" className="mt-3 text-sm font-bold text-rose-600">{collectionNotice}</p>}
+          {comparison.length > 0 && <CourseComparison entries={comparison} language={language} onRemove={(courseId) => setCompareIds(compareIds.filter((id) => id !== courseId))} onClear={() => setCompareIds([])} />}
+
+          {error && !savedOnly && <ErrorState message={error} fallback={copy.genericError} compact />}
+          {loading && !savedOnly && <LoadingState copy={copy} />}
+          {savedOnly && !displayedCourses.length && <p role="status" className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 text-sm font-semibold text-slate-500 dark:border-slate-700 dark:bg-[#132238]">{savedIds.length ? (language === 'km' ? 'កំពុងផ្ទុកវគ្គដែលបានរក្សាទុក ឬវគ្គទាំងនោះមិនអាចបង្ហាញបាន។' : 'Loading saved courses, or they are currently unavailable.') : (language === 'km' ? 'មិនទាន់មានវគ្គបានរក្សាទុកទេ។ ចុច រក្សាទុក នៅលើកាតវគ្គ។' : 'No saved courses yet. Use Save on a course card to keep it here.')}</p>}
+          {unavailableSavedIds.length > 0 && <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">{language === 'km' ? 'វគ្គដែលបានរក្សាទុកខ្លះមិនអាចបង្ហាញបានទេ។' : 'Some saved courses are unavailable.'} {unavailableSavedIds.map((courseId) => <button key={courseId} type="button" onClick={() => setSavedIds(savedIds.filter((id) => id !== courseId))} className="ml-2 underline">{language === 'km' ? 'លុបចេញ' : 'Remove'}</button>)}</div>}
+          {!savedOnly && !loading && !error && !courses.length && <EmptyState copy={copy} />}
+          {displayedCourses.length > 0 && (savedOnly || (!loading && !error)) && (
             <div className="storefront-course-grid mt-10 grid gap-6">
-              {courses.map((item, index) => (
+              {displayedCourses.map((item, index) => (
                 <CourseCard
                   key={item.id}
                   course={item}
@@ -829,6 +905,10 @@ export default function Storefront() {
                   onBuy={buyCourse}
                   isPurchased={purchasedCourseIds.includes(item.id)}
                   paymentPlan={purchasedCoursePlans[item.id]}
+                  isSaved={savedIds.includes(item.id)}
+                  isCompared={compareIds.includes(item.id)}
+                  onSave={toggleSaved}
+                  onCompare={toggleCompared}
                   revealDelay={Math.min(index * 85, 340)}
                 />
               ))}
@@ -1130,7 +1210,28 @@ function CoursePrice({ course, currency, large = false }) {
   </div>;
 }
 
-function CourseCard({ course, copy, language, t, user, buyBusy, onBuy, isPurchased = false, paymentPlan, revealDelay = 0 }) {
+function CourseComparison({ entries, language, onRemove, onClear }) {
+  const km = language === 'km';
+  const rows = [
+    [km ? 'តម្លៃ' : 'Price', (item) => formatPrice(getCoursePricing(item).salePrice, item.currency)],
+    [km ? 'ប្រភេទ' : 'Category', (item) => item.category || '—'],
+    [km ? 'កម្រិត' : 'Level', (item) => item.level || '—'],
+    [km ? 'គ្រូបង្រៀន' : 'Teacher', (item) => item.teacher?.user?.fullName || '—'],
+    [km ? 'រយៈពេល' : 'Duration', (item) => item.durationWeeks ? `${item.durationWeeks} ${km ? 'សប្ដាហ៍' : 'weeks'}` : '—'],
+    [km ? 'កាលបរិច្ឆេទ' : 'Dates', (item) => `${formatDate(item.startDate, language)} – ${formatDate(item.endDate, language)}`],
+    [km ? 'មេរៀន' : 'Topics', (item) => courseTags(item).join(' · ') || '—'],
+    [km ? 'ការចុះឈ្មោះ' : 'Enrollment', (item) => isCoursePaymentOpen(item) ? (km ? 'កំពុងបើក' : 'Open') : (km ? 'បានបិទ' : 'Closed')],
+  ];
+  return <section id="course-comparison" aria-labelledby="course-comparison-title" className="mt-7 scroll-mt-28 overflow-hidden rounded-[1.6rem] border border-[#8de4ca] bg-white shadow-[0_18px_45px_rgba(16,36,63,.08)] dark:border-[#2f8b78] dark:bg-[#132238]">
+    <div className="flex flex-wrap items-center justify-between gap-3 bg-[#effcf7] px-5 py-4 dark:bg-[#122e35]">
+      <div><h3 id="course-comparison-title" className="text-lg font-black">{km ? 'ប្រៀបធៀបវគ្គសិក្សា' : 'Compare courses'} <span className="text-sm text-[#17624e] dark:text-[#a5f1dc]">({entries.length}/3)</span></h3><p className="mt-1 text-xs font-semibold text-slate-600 dark:text-slate-300">{entries.length < 2 ? (km ? 'ជ្រើសរើសវគ្គមួយទៀតដើម្បីប្រៀបធៀប។' : 'Choose another course to compare side by side.') : (km ? 'ប្រៀបធៀបព័ត៌មានមុនពេលសម្រេចចិត្ត។' : 'Review the details before you decide.')}</p></div>
+      <button type="button" onClick={onClear} className="rounded-xl border border-[#17624e]/25 px-3 py-2 text-xs font-extrabold text-[#17624e] dark:text-[#a5f1dc]">{km ? 'លុបទាំងអស់' : 'Clear comparison'}</button>
+    </div>
+    <div className="overflow-x-auto"><table className="storefront-compare-table w-full text-left text-sm" style={{ minWidth: entries.length > 2 ? 920 : 620 }}><thead><tr><th scope="col">{km ? 'ព័ត៌មាន' : 'Details'}</th>{entries.map(({ id, course: item }) => <th scope="col" key={id}><div className="flex items-start justify-between gap-2"><div><span className="block text-[10px] font-bold uppercase tracking-widest text-slate-400">{item?.courseCode || '—'}</span><span className="mt-1 block text-sm font-black">{item?.courseName || (km ? 'វគ្គមិនអាចបង្ហាញបាន' : 'Course unavailable')}</span></div><button type="button" onClick={() => onRemove(id)} aria-label={`${km ? 'លុបចេញ' : 'Remove'} ${item?.courseName || id}`} className="rounded-lg px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700">×</button></div></th>)}</tr></thead><tbody>{rows.map(([label, value]) => <tr key={label}><th scope="row">{label}</th>{entries.map(({ id, course: item }) => <td key={id}>{item ? value(item) : '—'}</td>)}</tr>)}<tr><th scope="row">{km ? 'មើលបន្ថែម' : 'Explore'}</th>{entries.map(({ id, course: item }) => <td key={id}>{item && <Link to={`/courses/${id}`} className="inline-flex rounded-lg bg-[#10243f] px-3 py-2 text-xs font-extrabold text-white dark:bg-[#229ed9]">{km ? 'មើលវគ្គ' : 'View course'} →</Link>}</td>)}</tr></tbody></table></div>
+  </section>;
+}
+
+function CourseCard({ course, copy, language, t, user, buyBusy, onBuy, isPurchased = false, paymentPlan, isSaved, isCompared, onSave, onCompare, revealDelay = 0 }) {
   const paymentOpen = isCoursePaymentOpen(course);
   const paymentStatus = paymentStatusCopy(language);
   const tags = courseTags(course);
@@ -1154,10 +1255,14 @@ function CourseCard({ course, copy, language, t, user, buyBusy, onBuy, isPurchas
           {tags.length > 0 && <div className="mt-4 flex flex-wrap gap-1.5">{tags.map((tag) => <span key={tag} className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300">✓ {tag}</span>)}</div>}
         </div>
       </Link>
+      <div className="storefront-course-collection-actions flex flex-wrap gap-2 px-5 pb-3">
+        <button type="button" aria-pressed={isSaved} onClick={() => onSave(course)} className={`storefront-collection-action ${isSaved ? 'is-selected' : ''}`}>{isSaved ? '♥' : '♡'} {language === 'km' ? (isSaved ? 'បានរក្សាទុក' : 'រក្សាទុក') : (isSaved ? 'Saved' : 'Save')}</button>
+        <button type="button" aria-pressed={isCompared} onClick={() => onCompare(course)} className={`storefront-collection-action ${isCompared ? 'is-selected' : ''}`}>{isCompared ? '✓' : '⇄'} {language === 'km' ? (isCompared ? 'កំពុងប្រៀបធៀប' : 'ប្រៀបធៀប') : (isCompared ? 'Comparing' : 'Compare')}</button>
+      </div>
       <div className="storefront-course-footer flex items-center justify-between gap-3 px-5 pb-5 pt-2">
         <div className="min-w-0">
           <p className="truncate text-xs font-bold text-[#10243f] dark:text-slate-100">{course.teacher?.user?.fullName || copy.teacherFallback}</p>
-          <p className="mt-1 text-[11px] text-slate-400">{course._count?.enrollments || 0} {copy.learners} · {course._count?.assignments || 0} {copy.projects}</p>
+          <p className="mt-1 text-[11px] text-slate-400">{course._count?.enrollments || 0} {copy.learners}{course._count?.assignments !== undefined && <> · {course._count.assignments} {copy.projects}</>}</p>
         </div>
         <div className="storefront-course-actions flex shrink-0 items-center gap-2">
           <Link to={`/courses/${course.id}`} className="rounded-xl px-2.5 py-2.5 text-xs font-extrabold text-[#1c4e6b] transition hover:bg-[#effcf7]">{copy.viewCourse} →</Link>
@@ -1180,7 +1285,7 @@ function CourseCard({ course, copy, language, t, user, buyBusy, onBuy, isPurchas
   );
 }
 
-function CourseDetail({ course, copy, language, t, user, buyBusy, onBuy, isPurchased = false, paymentPlan }) {
+function CourseDetail({ course, copy, language, t, user, buyBusy, onBuy, isPurchased = false, paymentPlan, isSaved, isCompared, onSave, onCompare, compareCount }) {
   const canViewLearningContent = ['STUDENT', 'CUSTOMER'].includes(user?.role) && isPurchased;
   const paymentOpen = isCoursePaymentOpen(course);
   const paymentStatus = paymentStatusCopy(language);
@@ -1201,6 +1306,11 @@ function CourseDetail({ course, copy, language, t, user, buyBusy, onBuy, isPurch
                   <span className="rounded-xl bg-white/10 px-3 py-2">{course._count?.exams || 0} {copy.exams}</span>
                 </> : <span className="rounded-xl border border-white/15 bg-white/10 px-3 py-2">{t("courseContentLocked")}</span>}
                 <span className="rounded-xl bg-white/10 px-3 py-2">{course._count?.enrollments || 0} {copy.learners}</span>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-2">
+                <button type="button" aria-pressed={isSaved} onClick={() => onSave(course)} className="rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-white/20">{isSaved ? '♥' : '♡'} {language === 'km' ? (isSaved ? 'បានរក្សាទុក' : 'រក្សាទុកវគ្គ') : (isSaved ? 'Saved' : 'Save course')}</button>
+                <button type="button" aria-pressed={isCompared} onClick={() => onCompare(course)} className="rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-white/20">{isCompared ? '✓' : '⇄'} {language === 'km' ? (isCompared ? 'កំពុងប្រៀបធៀប' : 'ប្រៀបធៀប') : (isCompared ? 'Comparing' : 'Compare')}</button>
+                {compareCount > 0 && <Link to="/courses#course-comparison" className="rounded-xl bg-[#8de4ca] px-4 py-2.5 text-xs font-extrabold text-[#10243f]">{language === 'km' ? `មើលការប្រៀបធៀប (${compareCount})` : `View comparison (${compareCount})`}</Link>}
               </div>
             </div>
             <CourseVisual course={course} language={language} large />
