@@ -45,6 +45,7 @@ const StudentAchievements = lazy(() => import('../pages/student/Achievements'));
 const StudentSimple = lazy(() => import('../pages/student/Simple'));
 const StudentCertificates = lazy(() => import('../pages/student/Certificates'));
 const Profile = lazy(() => import('../pages/profile/Profile'));
+const Privacy = lazy(() => import('../pages/Privacy'));
 const Storefront = lazy(() => import('../pages/storefront/Storefront'));
 const BusinessStore = lazy(() => import('../pages/storefront/BusinessStore'));
 const VideoLessonStore = lazy(() => import('../pages/storefront/VideoLessonStore'));
@@ -144,6 +145,7 @@ export default function AppRoutes() {
         </Route>
       </Route>
       <Route element={<AppShell />}>
+        <Route path="privacy" element={<Privacy />} />
         <Route path="profile/:id" element={<PublicProfile />} />
         <Route path="friends" element={<Friends />} />
         <Route path="groups" element={<Groups />} />

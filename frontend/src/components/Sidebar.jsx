@@ -23,6 +23,7 @@ dashboardLinks.CUSTOMER.splice(6, 0, ['learningPaths', '/student/learning-paths'
 dashboardLinks.STUDENT.splice(7, 0, ['achievements', '/student/achievements', 'exams']);
 dashboardLinks.CUSTOMER.splice(7, 0, ['achievements', '/student/achievements', 'exams']);
 dashboardLinks.TEACHER.splice(7, 0, ['teacherEarnings', '/teacher/earnings', 'bakong']);
+for (const role of ['ADMIN', 'TEACHER', 'STUDENT', 'CUSTOMER']) dashboardLinks[role].push(['privacy', '/privacy', 'users']);
 
 const iconPaths = {
   dashboard: ['M4 4h6v6H4z', 'M14 4h6v6h-6z', 'M4 14h6v6H4z', 'M14 14h6v6h-6z'],

@@ -30,6 +30,8 @@ dictionary.en.learningPaths = 'Learning paths';
 dictionary.km.learningPaths = 'ផ្លូវសិក្សា';
 dictionary.en.achievements = 'Achievements';
 dictionary.km.achievements = 'សមិទ្ធផល';
+dictionary.en.privacy = 'Privacy';
+dictionary.km.privacy = 'ឯកជនភាព';
 
 const phraseAliases = {
   en: {
