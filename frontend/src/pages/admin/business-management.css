@@ -1,0 +1,95 @@
+.business-workspace {
+  min-width: 0;
+  container: business-workspace / inline-size;
+}
+
+.business-tabs {
+  scrollbar-width: thin;
+}
+
+.business-tabs button {
+  min-height: 2.65rem;
+  white-space: nowrap;
+}
+
+.business-tabs button:focus-visible,
+.business-editor-form button:focus-visible {
+  outline: 3px solid #229ed9;
+  outline-offset: 2px;
+}
+
+.business-editor-layout {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  scroll-margin-top: 6rem;
+}
+
+.business-editor-layout > section {
+  min-width: 0;
+  align-self: start;
+}
+
+.business-editor-form .business-field-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.business-editor-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: .9rem 1rem;
+}
+
+.business-editor-form > .business-field-grid,
+.business-editor-form > label:has(textarea),
+.business-editor-form > button,
+.business-editor-form:has(input[type='date']) > label:first-child {
+  grid-column: 1 / -1;
+}
+
+.business-editor-form label,
+.business-editor-form .input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.business-editor-form .input {
+  box-sizing: border-box;
+}
+
+.dark .business-editor-form label {
+  color: #cbd5e1;
+}
+
+.business-empty {
+  display: flex;
+  min-height: 5.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+@container business-workspace (min-width: 960px) {
+  .business-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+}
+
+@container business-workspace (min-width: 1180px) {
+  .business-editor-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  }
+}
+
+@container business-workspace (max-width: 650px) {
+  .business-editor-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container business-workspace (max-width: 450px) {
+  .business-editor-form .business-field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
