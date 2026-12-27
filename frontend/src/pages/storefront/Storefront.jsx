@@ -877,11 +877,15 @@ export default function Storefront() {
             </select>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button type="button" aria-pressed={!savedOnly} onClick={() => setSavedOnly(false)} className={`storefront-collection-filter ${!savedOnly ? 'is-active' : ''}`}>{language === 'km' ? 'វគ្គទាំងអស់' : 'All courses'}</button>
-            <button type="button" aria-pressed={savedOnly} onClick={() => { setSavedOnly(true); setSearch(''); setCategory(''); setLevel(''); }} className={`storefront-collection-filter ${savedOnly ? 'is-active' : ''}`}>{language === 'km' ? 'បានរក្សាទុក' : 'Saved courses'} <span>{savedIds.length}</span></button>
-            {compareIds.length > 0 && <a href="#course-comparison" className="rounded-xl bg-[#10243f] px-4 py-2.5 text-xs font-extrabold text-white dark:bg-[#229ed9]">{language === 'km' ? `មើលការប្រៀបធៀប (${compareIds.length})` : `View comparison (${compareIds.length})`} →</a>}
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-300">{language === 'km' ? 'រក្សាទុកនៅលើឧបករណ៍នេះ' : 'Saved on this device'}</span>
+          <div className="storefront-collection-toolbar mt-5">
+            <div className="storefront-collection-tabs" aria-label={language === 'km' ? 'មើលបញ្ជីវគ្គ' : 'Course list view'}>
+              <button type="button" aria-pressed={!savedOnly} onClick={() => setSavedOnly(false)} className={`storefront-collection-filter ${!savedOnly ? 'is-active' : ''}`}>{language === 'km' ? 'វគ្គទាំងអស់' : 'All courses'}</button>
+              <button type="button" aria-pressed={savedOnly} onClick={() => { setSavedOnly(true); setSearch(''); setCategory(''); setLevel(''); }} className={`storefront-collection-filter ${savedOnly ? 'is-active' : ''}`}><span aria-hidden="true">♥</span>{language === 'km' ? 'បានរក្សាទុក' : 'Saved courses'} <span className="storefront-saved-count">{savedIds.length}</span></button>
+            </div>
+            <div className="storefront-collection-toolbar-end">
+              <span className="storefront-collection-note">{language === 'km' ? 'រក្សាទុកនៅលើឧបករណ៍នេះ' : 'Saved on this device'}</span>
+              {compareIds.length > 0 && <a href="#course-comparison" className="storefront-comparison-link">{language === 'km' ? 'មើលការប្រៀបធៀប' : 'View comparison'} <span>{compareIds.length}</span><span aria-hidden="true">→</span></a>}
+            </div>
           </div>
           {collectionNotice && <p role="status" className="mt-3 text-sm font-bold text-rose-600">{collectionNotice}</p>}
           {comparison.length > 0 && <CourseComparison entries={comparison} language={language} onRemove={(courseId) => setCompareIds(compareIds.filter((id) => id !== courseId))} onClear={() => setCompareIds([])} />}
@@ -1213,7 +1217,6 @@ function CoursePrice({ course, currency, large = false }) {
 function CourseComparison({ entries, language, onRemove, onClear }) {
   const km = language === 'km';
   const rows = [
-    [km ? 'តម្លៃ' : 'Price', (item) => formatPrice(getCoursePricing(item).salePrice, item.currency)],
     [km ? 'ប្រភេទ' : 'Category', (item) => item.category || '—'],
     [km ? 'កម្រិត' : 'Level', (item) => item.level || '—'],
     [km ? 'គ្រូបង្រៀន' : 'Teacher', (item) => item.teacher?.user?.fullName || '—'],
@@ -1222,12 +1225,24 @@ function CourseComparison({ entries, language, onRemove, onClear }) {
     [km ? 'មេរៀន' : 'Topics', (item) => courseTags(item).join(' · ') || '—'],
     [km ? 'ការចុះឈ្មោះ' : 'Enrollment', (item) => isCoursePaymentOpen(item) ? (km ? 'កំពុងបើក' : 'Open') : (km ? 'បានបិទ' : 'Closed')],
   ];
-  return <section id="course-comparison" aria-labelledby="course-comparison-title" className="mt-7 scroll-mt-28 overflow-hidden rounded-[1.6rem] border border-[#8de4ca] bg-white shadow-[0_18px_45px_rgba(16,36,63,.08)] dark:border-[#2f8b78] dark:bg-[#132238]">
-    <div className="flex flex-wrap items-center justify-between gap-3 bg-[#effcf7] px-5 py-4 dark:bg-[#122e35]">
-      <div><h3 id="course-comparison-title" className="text-lg font-black">{km ? 'ប្រៀបធៀបវគ្គសិក្សា' : 'Compare courses'} <span className="text-sm text-[#17624e] dark:text-[#a5f1dc]">({entries.length}/3)</span></h3><p className="mt-1 text-xs font-semibold text-slate-600 dark:text-slate-300">{entries.length < 2 ? (km ? 'ជ្រើសរើសវគ្គមួយទៀតដើម្បីប្រៀបធៀប។' : 'Choose another course to compare side by side.') : (km ? 'ប្រៀបធៀបព័ត៌មានមុនពេលសម្រេចចិត្ត។' : 'Review the details before you decide.')}</p></div>
-      <button type="button" onClick={onClear} className="rounded-xl border border-[#17624e]/25 px-3 py-2 text-xs font-extrabold text-[#17624e] dark:text-[#a5f1dc]">{km ? 'លុបទាំងអស់' : 'Clear comparison'}</button>
+  return <section id="course-comparison" aria-labelledby="course-comparison-title" className="storefront-compare-panel mt-7 scroll-mt-28">
+    <div className="storefront-compare-heading">
+      <div><p className="storefront-compare-eyebrow">{km ? 'វគ្គដែលអ្នកបានជ្រើស' : 'YOUR SHORTLIST'}</p><h3 id="course-comparison-title">{km ? 'ប្រៀបធៀបវគ្គសិក្សា' : 'Compare courses'}</h3><p className="storefront-compare-subtitle">{entries.length < 2 ? (km ? 'ជ្រើសរើសវគ្គមួយទៀតដើម្បីប្រៀបធៀប។' : 'Choose another course to compare side by side.') : (km ? 'មើលព័ត៌មានសំខាន់ៗនៅកន្លែងតែមួយ។' : 'The key details, together in one place.')}</p></div>
+      <div className="storefront-compare-heading-actions"><span className="storefront-compare-count">{entries.length} / 3</span><button type="button" onClick={onClear} className="storefront-compare-clear">{km ? 'លុបទាំងអស់' : 'Clear all'}</button></div>
     </div>
-    <div className="overflow-x-auto"><table className="storefront-compare-table w-full text-left text-sm" style={{ minWidth: entries.length > 2 ? 920 : 620 }}><thead><tr><th scope="col">{km ? 'ព័ត៌មាន' : 'Details'}</th>{entries.map(({ id, course: item }) => <th scope="col" key={id}><div className="flex items-start justify-between gap-2"><div><span className="block text-[10px] font-bold uppercase tracking-widest text-slate-400">{item?.courseCode || '—'}</span><span className="mt-1 block text-sm font-black">{item?.courseName || (km ? 'វគ្គមិនអាចបង្ហាញបាន' : 'Course unavailable')}</span></div><button type="button" onClick={() => onRemove(id)} aria-label={`${km ? 'លុបចេញ' : 'Remove'} ${item?.courseName || id}`} className="rounded-lg px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700">×</button></div></th>)}</tr></thead><tbody>{rows.map(([label, value]) => <tr key={label}><th scope="row">{label}</th>{entries.map(({ id, course: item }) => <td key={id}>{item ? value(item) : '—'}</td>)}</tr>)}<tr><th scope="row">{km ? 'មើលបន្ថែម' : 'Explore'}</th>{entries.map(({ id, course: item }) => <td key={id}>{item && <Link to={`/courses/${id}`} className="inline-flex rounded-lg bg-[#10243f] px-3 py-2 text-xs font-extrabold text-white dark:bg-[#229ed9]">{km ? 'មើលវគ្គ' : 'View course'} →</Link>}</td>)}</tr></tbody></table></div>
+    {entries.length > 1 && <p className="storefront-compare-swipe">{km ? 'អូសទៅឆ្វេង ដើម្បីមើលវគ្គផ្សេងទៀត →' : 'Swipe left to see the next course →'}</p>}
+    <div className="storefront-compare-scroller"><div className="storefront-compare-cards" style={{ '--compare-count': entries.length }}>
+      {entries.map(({ id, course: item }, index) => <article key={id} className="storefront-compare-card">
+        <div className="storefront-compare-card-header">
+          <div className="storefront-compare-thumb">{item?.imageUrl ? <SafeImage src={mediaUrl(item.imageUrl)} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>}</div>
+          <div className="storefront-compare-card-intro"><span className="storefront-compare-code">{item?.courseCode || '—'}</span><h4>{item?.courseName || (km ? 'វគ្គមិនអាចបង្ហាញបាន' : 'Course unavailable')}</h4></div>
+          <button type="button" onClick={() => onRemove(id)} aria-label={`${km ? 'លុបចេញ' : 'Remove'} ${item?.courseName || id}`} className="storefront-compare-remove">×</button>
+        </div>
+        {item ? <><div className="storefront-compare-price"><span>{km ? 'តម្លៃវគ្គ' : 'Course price'}</span><CoursePrice course={item} currency={item.currency} large /></div>
+          <dl className="storefront-compare-details">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value(item)}</dd></div>)}</dl>
+          <Link to={`/courses/${id}`} className="storefront-compare-view">{km ? 'មើលព័ត៌មានវគ្គ' : 'Explore course'} <span aria-hidden="true">→</span></Link></> : <p className="storefront-compare-unavailable">{km ? 'វគ្គនេះមិនអាចបង្ហាញបាននៅពេលនេះ។' : 'This course is currently unavailable.'}</p>}
+      </article>)}
+    </div></div>
   </section>;
 }
 
@@ -1238,7 +1253,7 @@ function CourseCard({ course, copy, language, t, user, buyBusy, onBuy, isPurchas
   const category = course.category || (language === "km" ? "មុខវិជ្ជា" : "Programming");
   const level = course.level || (language === "km" ? "កម្រិតដំបូង" : "Beginner");
   return (
-    <article data-scroll-reveal style={{ "--reveal-delay": `${revealDelay}ms` }} className="storefront-reveal storefront-course-card group overflow-hidden rounded-[1.6rem] border border-slate-200 bg-white shadow-[0_18px_45px_rgba(16,36,63,.08)] transition duration-300 hover:-translate-y-1 hover:border-[#8de4ca] hover:shadow-xl hover:shadow-[#10243f]/15 dark:border-slate-700 dark:bg-[#132238] dark:shadow-[0_18px_45px_rgba(0,0,0,.24)] dark:hover:border-[#2f8b78]">
+    <article data-scroll-reveal style={{ "--reveal-delay": `${revealDelay}ms` }} className="storefront-reveal storefront-course-card group relative overflow-hidden rounded-[1.6rem] border border-slate-200 bg-white shadow-[0_18px_45px_rgba(16,36,63,.08)] transition duration-300 hover:-translate-y-1 hover:border-[#8de4ca] hover:shadow-xl hover:shadow-[#10243f]/15 dark:border-slate-700 dark:bg-[#132238] dark:shadow-[0_18px_45px_rgba(0,0,0,.24)] dark:hover:border-[#2f8b78]">
       <Link to={`/courses/${course.id}`} className="block">
         <CourseVisual course={course} language={language} />
         <div className="storefront-course-content flex flex-1 flex-col p-5 pb-3">
@@ -1255,9 +1270,9 @@ function CourseCard({ course, copy, language, t, user, buyBusy, onBuy, isPurchas
           {tags.length > 0 && <div className="mt-4 flex flex-wrap gap-1.5">{tags.map((tag) => <span key={tag} className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300">✓ {tag}</span>)}</div>}
         </div>
       </Link>
-      <div className="storefront-course-collection-actions flex flex-wrap gap-2 px-5 pb-3">
-        <button type="button" aria-pressed={isSaved} onClick={() => onSave(course)} className={`storefront-collection-action ${isSaved ? 'is-selected' : ''}`}>{isSaved ? '♥' : '♡'} {language === 'km' ? (isSaved ? 'បានរក្សាទុក' : 'រក្សាទុក') : (isSaved ? 'Saved' : 'Save')}</button>
-        <button type="button" aria-pressed={isCompared} onClick={() => onCompare(course)} className={`storefront-collection-action ${isCompared ? 'is-selected' : ''}`}>{isCompared ? '✓' : '⇄'} {language === 'km' ? (isCompared ? 'កំពុងប្រៀបធៀប' : 'ប្រៀបធៀប') : (isCompared ? 'Comparing' : 'Compare')}</button>
+      <div className="storefront-course-collection-actions">
+        <button type="button" aria-pressed={isSaved} onClick={() => onSave(course)} className={`storefront-collection-action ${isSaved ? 'is-selected' : ''}`}><span aria-hidden="true">{isSaved ? '♥' : '♡'}</span>{language === 'km' ? (isSaved ? 'បានរក្សាទុក' : 'រក្សាទុក') : (isSaved ? 'Saved' : 'Save')}</button>
+        <button type="button" aria-pressed={isCompared} onClick={() => onCompare(course)} className={`storefront-collection-action ${isCompared ? 'is-selected' : ''}`}><span aria-hidden="true">{isCompared ? '✓' : '⇄'}</span>{language === 'km' ? (isCompared ? 'បានជ្រើស' : 'ប្រៀបធៀប') : (isCompared ? 'Selected' : 'Compare')}</button>
       </div>
       <div className="storefront-course-footer flex items-center justify-between gap-3 px-5 pb-5 pt-2">
         <div className="min-w-0">
