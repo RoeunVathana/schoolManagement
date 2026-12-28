@@ -1397,7 +1397,7 @@ body {
 .app-navbar > div:last-child { min-width: 0; }
 .app-shell-content > .app-navbar { left: 0; }
 .app-shell-content { position: relative; }
-@media (min-width: 1024px) {
+@media (min-width: 1280px) {
   .app-shell-content > .app-navbar { left: 18rem; }
 }
 .app-menu-button, .app-theme-button, .app-logout-button { flex: 0 0 auto; }
@@ -3871,6 +3871,30 @@ a, button, input, textarea, select { max-width: 100%; }
   color: #14536a;
   background: linear-gradient(145deg, #dffaf1, #d9effb);
   box-shadow: 0 8px 20px rgb(34 158 217 / .16);
+}
+
+/* Keep the dashboard drawer toggle available on tablets as well as phones.
+   The sidebar becomes a permanent column only at the wide desktop breakpoint;
+   tablet users get the same uncluttered header and an easy-to-reach menu. */
+@media (min-width: 640px) and (max-width: 1279px) {
+  .app-navbar {
+    min-height: 4rem;
+    gap: .55rem;
+    padding-inline: .85rem;
+  }
+
+  .app-navbar > div:first-child > div:nth-child(2) { display: none; }
+  .app-navbar > div:first-child > div:last-child { display: block; max-width: min(14rem, 28vw); }
+  .app-navbar > div:last-child { gap: .35rem; }
+  .app-navbar [data-dashboard-language] > button { min-width: 2.55rem; padding-inline: .6rem; }
+  .app-navbar [data-dashboard-language] > button > span:nth-child(2),
+  .app-navbar .dashboard-user-meta,
+  .app-navbar .logout-label { display: none; }
+  .app-navbar .app-menu-button,
+  .app-navbar .app-theme-button,
+  .app-navbar .app-logout-button,
+  .app-navbar [data-dashboard-language] > button { height: 2.5rem; min-width: 2.5rem; border-radius: .8rem; }
+  .app-main { padding: 1rem .85rem 5.75rem; }
 }
 
 /* Sign-out control: keep the destructive action clear without letting it

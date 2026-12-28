@@ -216,9 +216,9 @@ export default function Navbar({ onMenu, menuOpen = false }) {
 
   return <header className="app-navbar sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-3 backdrop-blur dark:border-slate-700 dark:bg-[#0b1628]/90 sm:px-4 lg:px-8">
     <div className="flex min-w-0 items-center gap-2">
-      <button type="button" onClick={onMenu} className={`app-menu-button ${menuOpen ? 'is-open' : ''} flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 lg:hidden dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200`} aria-expanded={menuOpen} aria-controls="dashboard-navigation" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}><>{menuOpen ? <CloseIcon /> : <MenuIcon />}</></button>
-      <div className="hidden min-w-0 truncate text-sm font-medium text-slate-500 lg:block">{t('goodToSee')}, {user?.fullName?.split(' ')[0]}</div>
-      <div className="min-w-0 truncate text-xs font-semibold text-slate-500 sm:text-sm lg:hidden">{user?.fullName?.split(' ')[0]}</div>
+      <button type="button" onClick={onMenu} className={`app-menu-button ${menuOpen ? 'is-open' : ''} flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 xl:hidden dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200`} aria-expanded={menuOpen} aria-controls="dashboard-navigation" aria-label={menuOpen ? (language === 'km' ? 'បិទម៉ឺនុយ' : 'Close navigation') : (language === 'km' ? 'បើកម៉ឺនុយ' : 'Open navigation')} title={menuOpen ? (language === 'km' ? 'បិទម៉ឺនុយ' : 'Close navigation') : (language === 'km' ? 'បើកម៉ឺនុយ' : 'Open navigation')}><>{menuOpen ? <CloseIcon /> : <MenuIcon />}</></button>
+      <div className="hidden min-w-0 truncate text-sm font-medium text-slate-500 xl:block">{t('goodToSee')}, {user?.fullName?.split(' ')[0]}</div>
+      <div className="min-w-0 truncate text-xs font-semibold text-slate-500 sm:text-sm xl:hidden">{user?.fullName?.split(' ')[0]}</div>
     </div>
 
     <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">

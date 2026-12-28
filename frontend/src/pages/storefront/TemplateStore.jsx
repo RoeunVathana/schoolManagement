@@ -51,7 +51,6 @@ export default function TemplateStore() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [studioOpen, setStudioOpen] = useState(false);
-  const [navOpen, setNavOpen] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -152,12 +151,11 @@ export default function TemplateStore() {
   return <main className="template-store">
     <header className="template-store-header">
       <Link to="/" className="template-store-brand" aria-label="CampusFlow home"><span className="template-store-brand-mark"><BrandLogo alt="" /></span><span><strong>Campus<span>Flow</span></strong><small>{km ? 'គំរូ UI សម្រាប់អ្នកបង្កើត' : 'CREATOR TEMPLATE MARKET'}</small></span></Link>
-      <nav id="template-store-navigation" className={`template-store-nav ${navOpen ? 'is-open' : ''}`} aria-label={km ? 'ព័ត៌មាន CampusFlow' : 'CampusFlow information'}>
-        {informationLinks.map((item) => <Link key={item.to} to={item.to} onClick={() => setNavOpen(false)}><PublicNavIcon name={item.icon} /><span>{km ? item.km : item.en}</span></Link>)}
-        <Link className="is-active" to="/templates" onClick={() => setNavOpen(false)}><PublicNavIcon name="template" /><span>{km ? 'គំរូ UI' : 'Templates'}</span></Link>
-        <Link className="template-store-menu-cart" to="/plans#cart" onClick={() => setNavOpen(false)}><PublicNavIcon name="dashboard" /><span>{km ? 'កន្ត្រក' : 'Cart'}</span></Link>
+      <nav className="template-store-nav" aria-label={km ? 'ព័ត៌មាន CampusFlow' : 'CampusFlow information'}>
+        {informationLinks.map((item) => <Link key={item.to} to={item.to}><PublicNavIcon name={item.icon} /><span>{km ? item.km : item.en}</span></Link>)}
+        <Link className="is-active" to="/templates"><PublicNavIcon name="template" /><span>{km ? 'គំរូ UI' : 'Templates'}</span></Link>
       </nav>
-      <div className="template-store-actions"><LanguageSwitcher variant="public" /><ThemeSwitch /><Link className="template-store-cart" to="/plans#cart"><PublicNavIcon name="dashboard" /><span>{km ? 'កន្ត្រក' : 'Cart'}</span></Link><button type="button" className="template-store-nav-toggle" onClick={() => setNavOpen((open) => !open)} aria-expanded={navOpen} aria-controls="template-store-navigation" aria-label={navOpen ? (km ? 'បិទម៉ឺនុយ' : 'Close navigation') : (km ? 'បើកម៉ឺនុយ' : 'Open navigation')} title={navOpen ? (km ? 'បិទម៉ឺនុយ' : 'Close navigation') : (km ? 'បើកម៉ឺនុយ' : 'Open navigation')}><PublicNavIcon name="menu" /></button>{user ? <Link className="template-store-account" to={elevated ? '/admin/dashboard' : user.role === 'TEACHER' ? '/teacher/dashboard' : '/student/dashboard'}>{km ? 'ផ្ទាំងគ្រប់គ្រង' : 'Dashboard'}</Link> : <Link className="template-store-login" to="/login/student">{km ? 'ចូលគណនី' : 'Sign in'}</Link>}</div>
+      <div className="template-store-actions"><LanguageSwitcher variant="public" /><ThemeSwitch /><Link className="template-store-cart" to="/plans#cart"><PublicNavIcon name="dashboard" /><span>{km ? 'កន្ត្រក' : 'Cart'}</span></Link>{user ? <Link className="template-store-account" to={elevated ? '/admin/dashboard' : user.role === 'TEACHER' ? '/teacher/dashboard' : '/student/dashboard'}>{km ? 'ផ្ទាំងគ្រប់គ្រង' : 'Dashboard'}</Link> : <Link className="template-store-login" to="/login/student">{km ? 'ចូលគណនី' : 'Sign in'}</Link>}</div>
     </header>
 
     <section className="template-hero">
