@@ -11,6 +11,15 @@ import './template-store.css';
 
 const empty = { title: '', slug: '', description: '', category: 'Website', framework: 'React', previewUrl: '', imageUrl: '', price: '', currency: 'USD', published: false };
 const managerRoles = ['OWNER', 'ADMIN', 'TEACHER', 'STUDENT', 'CUSTOMER'];
+const informationLinks = [
+  { to: '/course/html', icon: 'academy', en: 'Academy', km: 'សាលា' },
+  { to: '/lab', icon: 'code', en: 'Lab', km: 'មន្ទីរពិសោធន៍' },
+  { to: '/lab/library', icon: 'library', en: 'Library', km: 'បណ្ណាល័យ' },
+  { to: '/community', icon: 'community', en: 'Community', km: 'សហគមន៍' },
+  { to: '/about', icon: 'about', en: 'About', km: 'អំពីយើង' },
+  { to: '/courses#faq', icon: 'faq', en: 'FAQ', km: 'សំណួរញឹកញាប់' },
+  { to: '/contact', icon: 'contact', en: 'Contact', km: 'ទំនាក់ទំនង' },
+];
 const money = (value, currency) => `${Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency || 'USD'}`;
 const normalize = (value) => String(value || '').trim().toLowerCase();
 
@@ -142,7 +151,10 @@ export default function TemplateStore() {
   return <main className="template-store">
     <header className="template-store-header">
       <Link to="/" className="template-store-brand" aria-label="CampusFlow home"><span className="template-store-brand-mark"><BrandLogo alt="" /></span><span><strong>Campus<span>Flow</span></strong><small>{km ? 'គំរូ UI សម្រាប់អ្នកបង្កើត' : 'CREATOR TEMPLATE MARKET'}</small></span></Link>
-      <nav className="template-store-nav" aria-label="Template marketplace navigation"><Link to="/courses">{km ? 'វគ្គសិក្សា' : 'Courses'}</Link><Link to="/lab">{km ? 'មន្ទីរពិសោធន៍' : 'Lab'}</Link><Link className="is-active" to="/templates">{km ? 'គំរូ UI' : 'Templates'}</Link></nav>
+      <nav className="template-store-nav" aria-label={km ? 'ព័ត៌មាន CampusFlow' : 'CampusFlow information'}>
+        {informationLinks.map((item) => <Link key={item.to} to={item.to}><PublicNavIcon name={item.icon} /><span>{km ? item.km : item.en}</span></Link>)}
+        <Link className="is-active" to="/templates"><PublicNavIcon name="template" /><span>{km ? 'គំរូ UI' : 'Templates'}</span></Link>
+      </nav>
       <div className="template-store-actions"><LanguageSwitcher variant="public" /><ThemeSwitch /><Link className="template-store-cart" to="/plans#cart"><PublicNavIcon name="dashboard" /><span>{km ? 'កន្ត្រក' : 'Cart'}</span></Link>{user ? <Link className="template-store-account" to={elevated ? '/admin/dashboard' : user.role === 'TEACHER' ? '/teacher/dashboard' : '/student/dashboard'}>{km ? 'ផ្ទាំងគ្រប់គ្រង' : 'Dashboard'}</Link> : <Link className="template-store-login" to="/login/student">{km ? 'ចូលគណនី' : 'Sign in'}</Link>}</div>
     </header>
 
