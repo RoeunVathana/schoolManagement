@@ -22,6 +22,9 @@ export type ArchiveMediaSource = {
 
 @Injectable()
 export class MediaStorageService {
+  // DEV NOTE: Uploads start on the mounted volume as staging files. Cloud mode
+  // removes a staging file only after Firebase confirms the upload, preserving
+  // retry/recovery behavior when the remote storage call fails.
   private readonly mode: string;
   private readonly projectId: string;
   private readonly bucketName: string;
@@ -47,6 +50,29 @@ export class MediaStorageService {
       localVolumeAttached: uploadsOnVolume(),
       cloudCredentialsConfigured: Boolean(this.config.get('FIREBASE_CLIENT_EMAIL') && this.config.get('FIREBASE_PRIVATE_KEY')),
     };
+  }
+
+  async uploadPrivateTemplate(file: Express.Multer.File): Promise<string> {
+    if (!file?.buffer || file.size < 4 || file.size > 20 * 1024 * 1024 || file.buffer.subarray(0, 4).toString('hex') !== '504b0304') {
+      throw new BadRequestException('Choose a valid ZIP archive up to 20 MB.');
+    }
+    const key = `campusflow/private-templates/${randomUUID()}.zip`;
+    await getStorage(this.firebaseApp()).bucket(this.bucketName).file(key).save(file.buffer, {
+      resumable: false,
+      metadata: { contentType: 'application/zip', cacheControl: 'private,no-store' },
+    });
+    return key;
+  }
+
+  async readPrivateTemplate(key: string): Promise<Buffer> {
+    if (!/^campusflow\/private-templates\/[0-9a-f-]{36}\.zip$/.test(key)) throw new BadRequestException('Invalid template archive.');
+    const [content] = await getStorage(this.firebaseApp()).bucket(this.bucketName).file(key).download();
+    return content;
+  }
+
+  async removePrivateTemplate(key: string) {
+    if (!/^campusflow\/private-templates\/[0-9a-f-]{36}\.zip$/.test(key)) return;
+    await getStorage(this.firebaseApp()).bucket(this.bucketName).file(key).delete({ ignoreNotFound: true });
   }
 
   async upload(file: Express.Multer.File, folder: MediaFolder): Promise<{ url: string; mediaType: CommunityMediaType }> {

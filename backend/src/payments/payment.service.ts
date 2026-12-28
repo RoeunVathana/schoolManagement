@@ -159,17 +159,17 @@ export class PaymentService {
   }
 
   async createBusinessOrder(userId: string, couponCode?: string, referralCode?: string) {
-    const cart = await this.prisma.businessCartItem.findMany({ where: { userId }, include: { course: true, plan: true }, orderBy: { createdAt: 'asc' } });
+    const cart = await this.prisma.businessCartItem.findMany({ where: { userId }, include: { course: true, plan: true, template: true }, orderBy: { createdAt: 'asc' } });
     if (!cart.length) throw new BadRequestException('Your cart is empty.');
     if (cart.filter((entry) => entry.planId).length > 1) throw new BadRequestException('Only one subscription plan can be purchased in a checkout.');
     const pending = await this.prisma.businessOrder.findFirst({ where: { userId, status: PaymentStatus.PENDING, expiresAt: { gt: new Date() } }, orderBy: { createdAt: 'desc' } });
     if (pending) throw new ConflictException('You already have an unpaid invoice. Finish or wait for it to expire before creating another.');
 
     const settings = await this.bakong.resolve();
-    const lines: Array<{ type: 'COURSE' | 'SUBSCRIPTION'; courseId?: string; planId?: string; title: string; amount: number; currency: string; teacherId?: string }> = [];
+    const lines: Array<{ type: 'COURSE' | 'SUBSCRIPTION' | 'TEMPLATE'; courseId?: string; planId?: string; templateId?: string; title: string; amount: number; currency: string; teacherId?: string }> = [];
     const student = await this.prisma.student.findUnique({ where: { userId }, select: { id: true } });
     for (const entry of cart) {
-      if (Boolean(entry.courseId) === Boolean(entry.planId)) throw new BadRequestException('Each cart item must contain exactly one course or plan.');
+      if ([entry.courseId, entry.planId, entry.templateId].filter(Boolean).length !== 1) throw new BadRequestException('Each cart item must contain exactly one product.');
       if (entry.course) {
         const course = entry.course;
         if (course.status !== 'ACTIVE' || !isCoursePaymentOpen(course.endDate, course.paymentEnabled)) throw new ConflictException(`${course.courseName} is not accepting payments.`);
@@ -191,6 +191,13 @@ export class PaymentService {
           if (enrolled + reserved + directReservations >= course.maxStudents) throw new ConflictException(`${course.courseName} is full. Join its waitlist for the next available place.`);
         }
         lines.push({ type: 'COURSE', courseId: course.id, title: course.courseName, amount, currency, teacherId: course.teacherId });
+      } else if (entry.template) {
+        const template = entry.template;
+        if (!template.published || !template.fileKey) throw new ConflictException(`${template.title} is no longer available.`);
+        if (await this.prisma.templatePurchase.findUnique({ where: { userId_templateId: { userId, templateId: template.id } } })) throw new ConflictException(`You already own ${template.title}.`);
+        const amount = Number(template.price);
+        if (!Number.isFinite(amount) || amount <= 0) throw new BadRequestException(`${template.title} has an invalid price.`);
+        lines.push({ type: 'TEMPLATE', templateId: template.id, title: template.title, amount, currency: this.normalizedCurrency(template.currency) });
       } else if (entry.plan?.active) {
         const plan = entry.plan;
         const amount = Number(plan.price);
@@ -254,7 +261,7 @@ export class PaymentService {
         items: { create: lines.map((line) => {
           const lineCouponShare = couponEligibleSubtotal > 0 && couponEligibleLines.includes(line) ? discountAmount * line.amount / couponEligibleSubtotal : 0;
           const commissionBase = Math.max(0, line.amount - lineCouponShare);
-          return { type: line.type, courseId: line.courseId, planId: line.planId, title: line.title, unitAmount: line.amount, currency: line.currency, teacherId: line.teacherId, commissionAmount: line.type === 'COURSE' ? Number((commissionBase * 0.1).toFixed(2)) : 0 };
+          return { type: line.type, courseId: line.courseId, planId: line.planId, templateId: line.templateId, title: line.title, unitAmount: line.amount, currency: line.currency, teacherId: line.teacherId, commissionAmount: line.type === 'COURSE' ? Number((commissionBase * 0.1).toFixed(2)) : 0 };
         }) },
       }, include: { items: true },
     });
@@ -485,6 +492,9 @@ export class PaymentService {
           student = await tx.student.create({ data: { userId: current.userId, studentCode: `STU-${randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}` } });
         }
         for (const item of paid.items) {
+          if (item.type === 'TEMPLATE' && item.templateId) {
+            await tx.templatePurchase.upsert({ where: { userId_templateId: { userId: current.userId, templateId: item.templateId } }, update: {}, create: { userId: current.userId, templateId: item.templateId, orderId: current.id } });
+          }
           if (item.type === 'COURSE' && item.courseId && student) {
             await tx.enrollment.upsert({ where: { courseId_studentId: { courseId: item.courseId, studentId: student.id } }, update: { status: 'ACTIVE', enrollmentDate: new Date() }, create: { courseId: item.courseId, studentId: student.id, status: 'ACTIVE' } });
             if (item.teacherId) await tx.teacherCommission.create({ data: { teacherId: item.teacherId, orderItemId: item.id, amount: item.commissionAmount, currency: item.currency, rate: item.commissionRate } });

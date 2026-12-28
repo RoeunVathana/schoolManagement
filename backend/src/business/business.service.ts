@@ -18,14 +18,15 @@ export class BusinessService {
   listPlans() { return this.prisma.subscriptionPlan.findMany({ where: { active: true }, orderBy: [{ tier: 'asc' }, { price: 'asc' }] }); }
 
   async getCart(userId: string) {
-    const items = await this.prisma.businessCartItem.findMany({ where: { userId }, include: { course: { select: { id: true, courseCode: true, courseName: true, imageUrl: true, price: true, currency: true, discountPercent: true, discountStart: true, discountEnd: true, endDate: true, paymentEnabled: true, maxStudents: true, _count: { select: { enrollments: { where: { status: 'ACTIVE' } } } } } }, plan: true }, orderBy: { createdAt: 'asc' } });
+    const items = await this.prisma.businessCartItem.findMany({ where: { userId }, include: { course: { select: { id: true, courseCode: true, courseName: true, imageUrl: true, price: true, currency: true, discountPercent: true, discountStart: true, discountEnd: true, endDate: true, paymentEnabled: true, maxStudents: true, _count: { select: { enrollments: { where: { status: 'ACTIVE' } } } } } }, plan: true, template: { select: { id: true, title: true, slug: true, price: true, currency: true, imageUrl: true } } }, orderBy: { createdAt: 'asc' } });
     return items.map((item) => item.course ? { ...item, course: { ...item.course, ...getCoursePricing(item.course) } } : item);
   }
 
   async addCartItem(userId: string, body: any) {
     const courseId = String(body?.courseId || '').trim() || null;
     const planId = String(body?.planId || '').trim() || null;
-    if (Boolean(courseId) === Boolean(planId)) throw new BadRequestException('Choose exactly one course or subscription plan.');
+    const templateId = String(body?.templateId || '').trim() || null;
+    if ([courseId, planId, templateId].filter(Boolean).length !== 1) throw new BadRequestException('Choose exactly one course, plan, or template.');
     if (courseId) {
       const course = await this.prisma.course.findFirst({ where: { id: courseId, status: 'ACTIVE', paymentEnabled: true } });
       if (!course || course.endDate < new Date()) throw new NotFoundException('This course is not available for purchase.');
@@ -42,6 +43,10 @@ export class BusinessService {
         if (await this.prisma.enrollment.findUnique({ where: { courseId_studentId: { courseId, studentId: student.id } } })) throw new ConflictException('You are already enrolled in this course.');
       }
       await assertCoursePrerequisitesCompleted(this.prisma, courseId, student?.id);
+    } else if (templateId) {
+      const template = await this.prisma.uiTemplate.findFirst({ where: { id: templateId, published: true, fileKey: { not: null } } });
+      if (!template) throw new NotFoundException('This template is not available.');
+      if (await this.prisma.templatePurchase.findUnique({ where: { userId_templateId: { userId, templateId } } })) throw new ConflictException('You already own this template.');
     } else if (!await this.prisma.subscriptionPlan.findFirst({ where: { id: planId as string, active: true } })) {
       throw new NotFoundException('This subscription plan is not available.');
     }
@@ -49,9 +54,9 @@ export class BusinessService {
       const existingPlan = await this.prisma.businessCartItem.findFirst({ where: { userId, planId: { not: null } } });
       if (existingPlan && existingPlan.planId !== planId) throw new ConflictException('Only one subscription plan can be in your cart at a time.');
     }
-    const duplicate = await this.prisma.businessCartItem.findFirst({ where: { userId, courseId, planId } });
+    const duplicate = await this.prisma.businessCartItem.findFirst({ where: { userId, courseId, planId, templateId } });
     if (duplicate) return duplicate;
-    return this.prisma.businessCartItem.create({ data: { userId, courseId, planId } });
+    return this.prisma.businessCartItem.create({ data: { userId, courseId, planId, templateId } });
   }
 
   async removeCartItem(userId: string, itemId: string) {

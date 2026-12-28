@@ -88,6 +88,7 @@ enum DiscountType {
 enum BusinessOrderItemType {
   COURSE
   SUBSCRIPTION
+  TEMPLATE
 }
 
 enum BusinessRecordStatus {
@@ -206,6 +207,7 @@ model User {
   messageReactions              MessageReaction[]      @relation("MessageReactionUser")
   businessOrders                BusinessOrder[]
   cartItems                     BusinessCartItem[]
+  templatePurchases             TemplatePurchase[]
   subscriptions                 UserSubscription[]
   waitlistEntries               CourseWaitlist[]
   referralCode                  ReferralCode?
@@ -636,14 +638,17 @@ model BusinessCartItem {
   userId    String
   courseId  String?
   planId    String?
+  templateId String?
   createdAt DateTime          @default(now())
   user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   course    Course?           @relation(fields: [courseId], references: [id], onDelete: Cascade)
   plan      SubscriptionPlan? @relation(fields: [planId], references: [id], onDelete: Cascade)
+  template  UiTemplate?       @relation(fields: [templateId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([courseId])
   @@index([planId])
+  @@index([templateId])
   @@map("business_cart_items")
 }
 
@@ -673,6 +678,7 @@ model BusinessOrder {
   couponRedemption CouponRedemption?
   referralReward   ReferralReward?
   refundRequests   BusinessRefundRequest[]
+  templatePurchases TemplatePurchase[]
 
   @@index([userId, createdAt])
   @@index([status, expiresAt])
@@ -685,6 +691,7 @@ model BusinessOrderItem {
   type             BusinessOrderItemType
   courseId         String?
   planId           String?
+  templateId       String?
   title            String
   unitAmount       Decimal               @db.Decimal(12, 2)
   currency         String                @default("USD")
@@ -694,12 +701,53 @@ model BusinessOrderItem {
   order            BusinessOrder         @relation(fields: [orderId], references: [id], onDelete: Cascade)
   course           Course?               @relation(fields: [courseId], references: [id], onDelete: SetNull)
   plan             SubscriptionPlan?     @relation(fields: [planId], references: [id], onDelete: SetNull)
+  template         UiTemplate?            @relation(fields: [templateId], references: [id], onDelete: SetNull)
   teacher          Teacher?              @relation(fields: [teacherId], references: [id], onDelete: SetNull)
   commission       TeacherCommission?
 
   @@index([orderId])
   @@index([teacherId])
+  @@index([templateId])
   @@map("business_order_items")
+}
+
+model UiTemplate {
+  id          String              @id @default(cuid())
+  title       String
+  slug        String              @unique
+  description String?             @db.Text
+  category    String
+  framework   String
+  previewUrl  String?
+  imageUrl    String?
+  fileKey     String?
+  fileName    String?
+  price       Decimal             @db.Decimal(12, 2)
+  currency    String              @default("USD")
+  published   Boolean             @default(false)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  cartItems   BusinessCartItem[]
+  orderItems  BusinessOrderItem[]
+  purchases   TemplatePurchase[]
+
+  @@index([published, createdAt])
+  @@map("ui_templates")
+}
+
+model TemplatePurchase {
+  id         String            @id @default(cuid())
+  userId     String
+  templateId String
+  orderId    String
+  createdAt  DateTime          @default(now())
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  template   UiTemplate        @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  order      BusinessOrder     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, templateId])
+  @@index([orderId])
+  @@map("template_purchases")
 }
 
 model CourseWaitlist {

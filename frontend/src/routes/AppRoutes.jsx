@@ -48,6 +48,7 @@ const Profile = lazy(() => import('../pages/profile/Profile'));
 const Privacy = lazy(() => import('../pages/Privacy'));
 const Storefront = lazy(() => import('../pages/storefront/Storefront'));
 const BusinessStore = lazy(() => import('../pages/storefront/BusinessStore'));
+const TemplateStore = lazy(() => import('../pages/storefront/TemplateStore'));
 const VideoLessonStore = lazy(() => import('../pages/storefront/VideoLessonStore'));
 const SubjectLibrary = lazy(() => import('../pages/storefront/SubjectLibrary'));
 const CourseReader = lazy(() => import('../pages/course/CourseReader'));
@@ -85,6 +86,7 @@ export default function AppRoutes() {
     <Route path="/courses" element={<Storefront />} />
     <Route path="/courses/:id" element={<Storefront />} />
     <Route path="/plans" element={<BusinessStore />} />
+    <Route path="/templates" element={<TemplateStore />} />
     <Route path="/language-videos" element={<VideoLessonStore />} />
     <Route path="/about" element={<About />} />
     <Route path="/contact" element={<Contact />} />
