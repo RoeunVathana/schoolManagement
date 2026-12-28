@@ -230,6 +230,11 @@
   background: #16263b;
 }
 
+.dark .video-store-menu-button:hover {
+  border-color: #4ab8df;
+  background: #1b3852;
+}
+
 .dark .video-store-brand-copy strong { color: #f1f6fb; }
 .dark .video-store-brand-copy small { color: #9eb0c4; }
 
