@@ -1,0 +1,123 @@
+.learning-record-table-admin-submissions .table-desktop-view {
+  overscroll-behavior-inline: contain;
+  scrollbar-gutter: stable;
+}
+
+.learning-record-table-admin-submissions .table-desktop-view table {
+  width: 92rem;
+  min-width: 92rem;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.learning-record-table-admin-submissions .table-desktop-view thead th {
+  padding: .9rem 1rem;
+  border-bottom: 1px solid #dbe7ed;
+  background: #f3f7fa;
+  color: #587083;
+  text-align: left;
+}
+
+.learning-record-table-admin-submissions .table-desktop-view tbody tr {
+  background: #fff;
+  transition: background-color 140ms ease;
+}
+
+.learning-record-table-admin-submissions .table-desktop-view tbody tr:nth-child(even) {
+  background: #f5f9fb;
+}
+
+.learning-record-table-admin-submissions .table-desktop-view tbody tr:hover {
+  background: #e8f5f3;
+}
+
+.learning-record-table-admin-submissions .table-desktop-view th,
+.learning-record-table-admin-submissions .table-desktop-view td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+}
+
+.learning-record-table-admin-submissions .table-desktop-view tbody td {
+  padding: .8rem 1rem;
+  border-bottom: 1px solid #e4edf1;
+  vertical-align: middle;
+}
+
+.learning-record-table-admin-submissions .table-desktop-view th:nth-child(1),
+.learning-record-table-admin-submissions .table-desktop-view td:nth-child(1) { width: 11%; }
+.learning-record-table-admin-submissions .table-desktop-view th:nth-child(2),
+.learning-record-table-admin-submissions .table-desktop-view td:nth-child(2) { width: 12%; }
+.learning-record-table-admin-submissions .table-desktop-view th:nth-child(3),
+.learning-record-table-admin-submissions .table-desktop-view td:nth-child(3) { width: 12%; }
+.learning-record-table-admin-submissions .table-desktop-view th:nth-child(4),
+.learning-record-table-admin-submissions .table-desktop-view td:nth-child(4) { width: 7%; }
+.learning-record-table-admin-submissions .table-desktop-view th:nth-child(5),
+.learning-record-table-admin-submissions .table-desktop-view td:nth-child(5) { width: 13%; }
+.learning-record-table-admin-submissions .table-desktop-view th:nth-child(6),
+.learning-record-table-admin-submissions .table-desktop-view td:nth-child(6) { width: 11%; }
+.learning-record-table-admin-submissions .table-desktop-view th:nth-child(7),
+.learning-record-table-admin-submissions .table-desktop-view td:nth-child(7) { width: 8%; }
+.learning-record-table-admin-submissions .table-desktop-view th:nth-child(8),
+.learning-record-table-admin-submissions .table-desktop-view td:nth-child(8) { width: 7%; }
+.learning-record-table-admin-submissions .table-desktop-view th:nth-child(9),
+.learning-record-table-admin-submissions .table-desktop-view td:nth-child(9) { width: 19%; }
+
+.learning-record-table-admin-submissions .table-desktop-view td:nth-child(1) > *,
+.learning-record-table-admin-submissions .table-desktop-view td:nth-child(2) > *,
+.learning-record-table-admin-submissions .table-desktop-view td:nth-child(3) > *,
+.learning-record-table-admin-submissions .table-desktop-view td:nth-child(5) > * {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.learning-record-table-admin-submissions .table-desktop-view td:nth-child(4),
+.learning-record-table-admin-submissions .table-desktop-view td:nth-child(7),
+.learning-record-table-admin-submissions .table-desktop-view td:nth-child(8) {
+  white-space: nowrap;
+}
+
+.learning-record-table-admin-submissions .submission-file-column .submission-attachments {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 2rem));
+  align-items: center;
+  gap: .375rem;
+  max-width: 100%;
+}
+
+.learning-record-table-admin-submissions .submission-file-column a {
+  width: 2rem;
+  height: 2rem;
+  justify-content: center;
+  padding: .125rem;
+}
+
+.learning-record-table-admin-submissions .submission-file-column a img,
+.learning-record-table-admin-submissions .submission-file-column a > span:first-child {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.learning-record-table-admin-submissions .submission-file-column a > span:last-child {
+  display: none;
+}
+
+.learning-record-table-admin-submissions .submission-actions-column > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+}
+
+.learning-record-table-admin-submissions .submission-actions-column button {
+  padding: .5rem .625rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 1023px) {
+  .learning-record-table-admin-submissions .table-desktop-view {
+    display: none;
+  }
+}

@@ -17,6 +17,7 @@ import ScheduleFilters, {
   filterScheduleRows,
 } from "../../components/ScheduleFilters";
 import Pagination from "../../components/Pagination";
+import "./learning-management.css";
 
 const API_ORIGIN = import.meta.env.VITE_API_URL || "http://localhost:3001";
 const mediaUrl = (path) =>
@@ -631,13 +632,14 @@ export default function Simple({ adminMode = false, sectionOverride = '' }) {
         ? [{ fileUrl: row.fileUrl }]
         : [];
     return attachments.length ? (
-      <div className="flex min-w-0 max-w-full flex-wrap gap-1.5">
+      <div className="submission-attachments flex min-w-0 max-w-full flex-wrap gap-1.5">
         {attachments.map((attachment, index) => (
           <a
             key={attachment.id || attachment.fileUrl || index}
             href={mediaUrl(attachment.fileUrl)}
             target="_blank"
             rel="noreferrer"
+            aria-label={attachment.originalName || `${t("openFile")} ${index + 1}`}
             className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/40"
             title={attachment.originalName || t("openFile")}
           >
@@ -1199,7 +1201,7 @@ export default function Simple({ adminMode = false, sectionOverride = '' }) {
             columns={columns}
             rows={visibleRows}
             showDetails={!isAdmin}
-            tableClassName={`learning-record-table learning-record-table-${section}`}
+            tableClassName={`learning-record-table ${isAdmin ? "learning-record-table-admin-" : "learning-record-table-"}${section}`}
             empty={
               editable.includes(section) && !hasAssignedCourse
                 ? t("noCourseAssignedShort")
