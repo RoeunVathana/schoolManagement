@@ -11,6 +11,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
+import { coverImageUpload } from '../common/upload.options';
 
 const publicFields = {
   id: true,
@@ -20,6 +21,7 @@ const publicFields = {
   category: true,
   framework: true,
   previewUrl: true,
+  githubUrl: true,
   imageUrl: true,
   price: true,
   currency: true,
@@ -108,6 +110,7 @@ export class TemplateAccountController {
     if (purchases > 0) throw new BadRequestException('Purchased templates cannot be deleted. Unpublish it instead.');
     await this.prisma.uiTemplate.delete({ where: { id } });
     if (template.fileKey) await this.storage.removePrivateTemplate(template.fileKey).catch(() => undefined);
+    if (template.imageUrl) await this.storage.remove(template.imageUrl).catch(() => undefined);
     return { deleted: true, id };
   }
 
@@ -128,13 +131,31 @@ export class TemplateAccountController {
     }
   }
 
+  @Roles(...managerRoles)
+  @Post(['manage/:id/cover', 'admin/:id/cover'])
+  @UseInterceptors(FileInterceptor('cover', coverImageUpload))
+  async uploadCover(@Param('id') id: string, @UploadedFile() file: Express.Multer.File | undefined, @CurrentUser() user: AuthenticatedUser) {
+    const template = await this.findManageable(id, user);
+    if (!file) throw new BadRequestException('Choose a PNG, JPG, JPEG or WEBP cover image.');
+    const uploaded = await this.storage.upload(file, 'covers');
+    try {
+      const updated = await this.prisma.uiTemplate.update({ where: { id }, data: { imageUrl: uploaded.url }, select: managementFields });
+      if (template.imageUrl && template.imageUrl !== uploaded.url) await this.storage.remove(template.imageUrl).catch(() => undefined);
+      return updated;
+    } catch (error) {
+      await this.storage.remove(uploaded.url).catch(() => undefined);
+      throw error;
+    }
+  }
+
   private async write(body: any, id: string | undefined, user: AuthenticatedUser) {
     const title = String(body?.title || '').trim();
     const slug = String(body?.slug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-')).trim().toLowerCase();
     const price = Number(body?.price);
     if (title.length < 3 || title.length > 120 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 120) throw new BadRequestException('Enter a title and a URL slug.');
     if (!Number.isFinite(price) || price <= 0 || price > 100000) throw new BadRequestException('Enter a valid price.');
-    const url = (value: any) => { const text = String(value || '').trim(); if (text && (!/^https:\/\/[^\s]+$/i.test(text) || text.length > 2048)) throw new BadRequestException('Preview and image URLs must use HTTPS.'); return text || null; };
+    const url = (value: any) => { const text = String(value || '').trim(); if (text && (!/^https:\/\/[^\s]+$/i.test(text) || text.length > 2048)) throw new BadRequestException('Preview, GitHub and image URLs must use HTTPS.'); return text || null; };
+    const githubUrl = (value: any) => { const text = url(value); if (text && !/^https:\/\/(?:www\.)?github\.com\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*(?:[?#].*)?$/i.test(text)) throw new BadRequestException('GitHub URL must point to github.com.'); return text; };
     const existing = id ? await this.findManageable(id, user) : null;
     if (body?.published && !existing?.fileKey) throw new BadRequestException('Upload the ZIP archive before publishing.');
     const commonData = {
@@ -144,6 +165,7 @@ export class TemplateAccountController {
       category: String(body?.category || 'Website').trim().slice(0, 60),
       framework: String(body?.framework || 'HTML/CSS').trim().slice(0, 60),
       previewUrl: url(body?.previewUrl),
+      githubUrl: githubUrl(body?.githubUrl),
       imageUrl: url(body?.imageUrl),
       price,
       currency: ['USD', 'KHR'].includes(body?.currency) ? body.currency : 'USD',

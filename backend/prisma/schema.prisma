@@ -721,6 +721,7 @@ model UiTemplate {
   category    String
   framework   String
   previewUrl  String?
+  githubUrl   String?
   imageUrl    String?
   fileKey     String?
   fileName    String?

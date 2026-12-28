@@ -160,6 +160,10 @@
 .template-card-overlay .template-draft-pill { color: #ffe2ae; border-color: rgba(255, 210, 124, .4); }
 .template-preview-pill { position: absolute; right: .75rem; bottom: .75rem; display: inline-flex; align-items: center; gap: .35rem; padding: .5rem .65rem; border: 1px solid rgba(255, 255, 255, .3); border-radius: .6rem; color: #fff; background: rgba(8, 27, 48, .65); font-size: .7rem; font-weight: 900; text-decoration: none; backdrop-filter: blur(8px); }
 .template-preview-pill:hover { background: #229ed9; }
+.template-card-links { position: absolute; right: .75rem; bottom: .75rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; max-width: calc(100% - 1.5rem); }
+.template-card-links .template-preview-pill, .template-card-links .template-github-pill { position: static; }
+.template-github-pill { display: inline-flex; align-items: center; gap: .35rem; padding: .5rem .65rem; border: 1px solid rgba(255, 255, 255, .3); border-radius: .6rem; color: #fff; background: rgba(8, 27, 48, .65); font-size: .7rem; font-weight: 900; text-decoration: none; backdrop-filter: blur(8px); }
+.template-github-pill:hover { background: #168c70; }
 .template-card-body { padding: 1rem 1rem .95rem; }
 .template-card-meta { display: flex; justify-content: space-between; gap: .5rem; color: #8092a7; font-size: .68rem; font-weight: 800; }
 .template-card-meta span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
