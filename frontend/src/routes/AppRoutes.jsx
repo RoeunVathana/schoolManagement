@@ -117,6 +117,7 @@ export default function AppRoutes() {
           <Route path="admin/contact" element={<AdminContactMessages />} />
           <Route path="admin/materials" element={<AdminLearningManagement />} />
           <Route path="admin/video-lessons" element={<AdminVideoLessons />} />
+          <Route path="admin/templates" element={<TemplateStore dashboardMode />} />
           <Route path="admin/assignments" element={<AdminLearningManagement />} />
           <Route path="admin/submissions" element={<AdminLearningManagement />} />
           <Route path="admin/exams" element={<AdminLearningManagement />} />
@@ -131,6 +132,7 @@ export default function AppRoutes() {
           <Route path="teacher/attendance" element={<TeacherAttendance />} />
           <Route path="teacher/attendance-records" element={<TeacherAttendanceRecords />} />
           <Route path="teacher/certificates" element={<TeacherCertificates />} />
+          <Route path="teacher/templates" element={<TemplateStore dashboardMode />} />
           <Route path="teacher/:section" element={<TeacherSimple />} />
         </Route>
       </Route>
@@ -143,6 +145,7 @@ export default function AppRoutes() {
           <Route path="student/learning-paths" element={<StudentLearningPaths />} />
           <Route path="student/achievements" element={<StudentAchievements />} />
           <Route path="student/certificates" element={<StudentCertificates />} />
+          <Route path="student/templates" element={<TemplateStore dashboardMode />} />
           <Route path="student/:section" element={<StudentSimple />} />
         </Route>
       </Route>

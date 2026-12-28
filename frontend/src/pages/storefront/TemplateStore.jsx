@@ -32,7 +32,7 @@ function Stat({ value, label }) {
   return <div className="template-hero-stat"><strong>{value}</strong><span>{label}</span></div>;
 }
 
-export default function TemplateStore() {
+export default function TemplateStore({ dashboardMode = false }) {
   const { user } = useAuth();
   const { language } = useLanguage();
   const km = language === 'km';
@@ -51,7 +51,7 @@ export default function TemplateStore() {
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
-  const [studioOpen, setStudioOpen] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(dashboardMode);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -155,23 +155,24 @@ export default function TemplateStore() {
 
   const field = (name) => (event) => setForm((current) => ({ ...current, [name]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }));
 
-  return <main className="template-store">
-    <header className="template-store-header">
+  return <main className={`template-store ${dashboardMode ? 'template-dashboard-mode' : ''}`}>
+    {!dashboardMode && <header className="template-store-header">
       <Link to="/" className="template-store-brand" aria-label="CampusFlow home"><span className="template-store-brand-mark"><BrandLogo alt="" /></span><span><strong>Campus<span>Flow</span></strong><small>{km ? 'គំរូ UI សម្រាប់អ្នកបង្កើត' : 'CREATOR TEMPLATE MARKET'}</small></span></Link>
       <nav className="template-store-nav" aria-label={km ? 'ព័ត៌មាន CampusFlow' : 'CampusFlow information'}>
         {informationLinks.map((item) => <Link key={item.to} to={item.to}><PublicNavIcon name={item.icon} /><span>{km ? item.km : item.en}</span></Link>)}
         <Link className="is-active" to="/templates"><PublicNavIcon name="template" /><span>{km ? 'គំរូ UI' : 'Templates'}</span></Link>
       </nav>
       <div className="template-store-actions"><LanguageSwitcher variant="public" /><ThemeSwitch /><Link className="template-store-cart" to="/plans#cart"><PublicNavIcon name="dashboard" /><span>{km ? 'កន្ត្រក' : 'Cart'}</span></Link>{user ? <Link className="template-store-account" to={elevated ? '/admin/dashboard' : user.role === 'TEACHER' ? '/teacher/dashboard' : '/student/dashboard'}>{km ? 'ផ្ទាំងគ្រប់គ្រង' : 'Dashboard'}</Link> : <Link className="template-store-login" to="/login/student">{km ? 'ចូលគណនី' : 'Sign in'}</Link>}</div>
-    </header>
+    </header>}
 
-    <section className="template-hero">
+    {!dashboardMode && <section className="template-hero">
       <div className="template-hero-copy"><span className="template-eyebrow"><i /> {km ? 'ទីផ្សារគំរូ CampusFlow' : 'CAMPUSFLOW CREATOR MARKET'}</span><h1>{km ? 'បង្កើតអ្វីដែលមើលទៅអស្ចារ្យ។' : 'Ship beautiful interfaces faster.'}</h1><p>{km ? 'រកមើលគំរូ UI ដែលអាចប្រើបានភ្លាមៗ ឬបង្កើតគំរូផ្ទាល់ខ្លួនរបស់អ្នកសម្រាប់សហគមន៍ CampusFlow។' : 'Discover polished, production-ready UI kits made for modern products—or publish your own work for the next creator.'}</p><div className="template-hero-actions"><a href="#marketplace" className="template-primary-button">{km ? 'រកមើលគំរូ' : 'Explore templates'} <span>↘</span></a>{manager && <button type="button" className="template-ghost-button" onClick={() => { setStudioOpen(true); window.requestAnimationFrame(() => document.querySelector('.template-studio')?.scrollIntoView({ behavior: 'smooth' })); }}>{km ? 'បង្កើតគំរូ' : 'Create a template'} <span>＋</span></button>}</div></div>
       <div className="template-hero-art" aria-hidden="true"><div className="template-orbit template-orbit-one" /><div className="template-orbit template-orbit-two" /><div className="template-hero-card template-hero-card-back"><span>01</span><b>Design<br />systems</b></div><div className="template-hero-card template-hero-card-front"><span className="template-card-kicker">LIVE PREVIEW</span><strong>Build something<br /><em>remarkable.</em></strong><div className="template-hero-lines"><i /><i /><i /></div><span className="template-hero-chip">React · Tailwind · UI</span></div></div>
       <div className="template-hero-stats"><Stat value={`${templates.length || '—'}`} label={km ? 'គំរូក្នុងទីផ្សារ' : 'templates in market'} /><Stat value="20MB" label={km ? 'ទំហំ ZIP អតិបរមា' : 'max ZIP upload'} /><Stat value="KHQR" label={km ? 'ការទូទាត់មានសុវត្ថិភាព' : 'secure checkout'} /></div>
-    </section>
+    </section>}
 
     <div className="template-store-content">
+      {dashboardMode && <section className="template-dashboard-heading"><div><span className="template-section-kicker">DASHBOARD / TEMPLATES</span><h1>{km ? 'គ្រប់គ្រងគំរូ UI' : 'Template manager'}</h1><p>{km ? 'បង្កើត កែសម្រួល បញ្ចូលឯកសារ និងគ្រប់គ្រងគំរូរបស់អ្នកពីផ្ទាំងគ្រប់គ្រង។' : 'Create, edit, upload and publish UI templates without leaving your dashboard.'}</p></div><Link className="template-secondary-button" to="/templates">{km ? 'មើលទីផ្សារ' : 'View marketplace'}</Link></section>}
       {(error || notice) && <div className={`template-alert ${error ? 'is-error' : 'is-success'}`} role={error ? 'alert' : 'status'}><span>{error ? '!' : '✓'}</span>{error || notice}</div>}
 
       {manager && <section className={`template-studio ${studioOpen ? 'is-open' : ''}`}>
@@ -183,6 +184,6 @@ export default function TemplateStore() {
 
       <section id="marketplace" className="template-marketplace"><div className="template-section-heading"><div><span className="template-section-kicker">CURATED COLLECTION</span><h2>{km ? 'គំរូសម្រាប់គម្រោងបន្ទាប់របស់អ្នក' : 'Find your next starting point.'}</h2><p>{km ? 'គំរូដែលបានរៀបចំសម្រាប់អ្នកបង្កើតដែលចង់ចាប់ផ្តើមលឿន។' : 'A focused collection of thoughtful interfaces, ready to customize and ship.'}</p></div><div className="template-results-count">{visibleTemplates.length} <span>{km ? 'លទ្ធផល' : 'results'}</span></div></div><div className="template-toolbar"><label className="template-search"><PublicNavIcon name="search" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={km ? 'ស្វែងរកគំរូ...' : 'Search templates...'} aria-label={km ? 'ស្វែងរកគំរូ' : 'Search templates'} /></label><div className="template-filter-list" role="list" aria-label={km ? 'ប្រភេទគំរូ' : 'Template categories'}>{categories.map((item) => <button type="button" key={item} className={category === item ? 'is-active' : ''} onClick={() => setCategory(item)}>{item === 'All' ? (km ? 'ទាំងអស់' : 'All') : item}</button>)}</div></div>{loading ? <div className="template-empty"><span className="template-loader" /><p>{km ? 'កំពុងផ្ទុកគំរូ...' : 'Loading templates…'}</p></div> : visibleTemplates.length ? <div className="template-grid">{visibleTemplates.map((template, index) => { const mine = canEdit(template); const purchased = owned.has(template.id); return <article className={`template-card ${index === 0 ? 'is-featured' : ''}`} key={template.id}><div className="template-card-visual">{template.imageUrl ? <img src={template.imageUrl} alt="" loading="lazy" /> : <div className="template-card-gradient"><TemplateMark template={template} /><span>{template.framework || 'UI KIT'}</span></div>}<div className="template-card-overlay"><span>{template.category || 'Interface'}</span>{!template.published && <span className="template-draft-pill">DRAFT</span>}</div><div className="template-card-links">{template.previewUrl && <a className="template-preview-pill" href={template.previewUrl} target="_blank" rel="noopener noreferrer">{km ? 'មើលសាកល្បង' : 'Live preview'} <span>↗</span></a>}{template.githubUrl && <a className="template-github-pill" href={template.githubUrl} target="_blank" rel="noopener noreferrer">GitHub <span>↗</span></a>}</div></div><div className="template-card-body"><div className="template-card-meta"><span>{template.framework || 'UI kit'}</span><span>{template.createdBy?.fullName || 'CampusFlow creator'}</span></div><h3>{template.title}</h3><p>{template.description || (km ? 'គំរូដែលអាចកែប្រែបានសម្រាប់គម្រោងរបស់អ្នក។' : 'A polished foundation ready to make your own.')}</p><div className="template-card-footer"><strong>{money(template.price, template.currency)}</strong><div className="template-card-actions">{mine && <><button type="button" className="template-icon-button" onClick={() => editTemplate(template)} aria-label={`Edit ${template.title}`}>✎</button><button type="button" className="template-icon-button is-danger" onClick={() => remove(template)} aria-label={`Delete ${template.title}`}>×</button></>}{purchased ? <button type="button" className="template-card-button is-owned" onClick={() => download(template)} disabled={busy}>↓ {km ? 'ទាញយក' : 'Download'}</button> : !mine && <button type="button" className="template-card-button" onClick={() => add(template.id)} disabled={busy}>{km ? 'ទិញគំរូ' : 'Get template'} <span>→</span></button>}</div></div></div></article>; })}</div> : <div className="template-empty"><span className="template-empty-orb">✦</span><h3>{km ? 'មិនទាន់មានគំរូទេ' : 'No templates found'}</h3><p>{km ? 'សាកល្បងពាក្យស្វែងរក ឬជ្រើសប្រភេទផ្សេងទៀត។' : 'Try another search term or category.'}</p></div>}</section>
     </div>
-    <footer className="template-store-footer"><Link to="/"><BrandLogo alt="" /> <strong>Campus<span>Flow</span></strong></Link><span>{km ? 'បង្កើត · ចែករំលែក · រីកចម្រើន' : 'Create · share · grow'}</span><Link to="/contact">{km ? 'ត្រូវការជំនួយ?' : 'Need help?'}</Link></footer>
+    {!dashboardMode && <footer className="template-store-footer"><Link to="/"><BrandLogo alt="" /> <strong>Campus<span>Flow</span></strong></Link><span>{km ? 'បង្កើត · ចែករំលែក · រីកចម្រើន' : 'Create · share · grow'}</span><Link to="/contact">{km ? 'ត្រូវការជំនួយ?' : 'Need help?'}</Link></footer>}
   </main>;
 }
