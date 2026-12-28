@@ -154,11 +154,19 @@
   font-size: 1.1rem;
   font-weight: 900;
   line-height: 1;
+  cursor: pointer;
+  transition: border-color .18s ease, background-color .18s ease, transform .18s ease;
 }
 
 .video-store-menu-button:focus-visible {
   outline: 3px solid rgb(34 158 217 / .28);
   outline-offset: 2px;
+}
+
+.video-store-menu-button:hover {
+  border-color: #229ed9;
+  background: #eef7ff;
+  transform: translateY(-1px);
 }
 
 .video-store-mobile-nav {
@@ -265,7 +273,9 @@
   background: #382333;
 }
 
-@media (min-width: 1101px) {
+/* Keep the full navigation for wide desktop screens. Tablet and iPad widths
+   use the menu toggle so the brand and account controls never collide. */
+@media (min-width: 1281px) {
   .video-store-menu-button,
   .video-store-mobile-nav {
     display: none;
@@ -336,6 +346,21 @@
     border-color: rgb(84 202 236 / .26);
     color: #9fffe0;
     background: rgb(84 202 236 / .12);
+  }
+}
+
+@media (min-width: 700px) and (max-width: 1280px) {
+  .video-store-mobile-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: calc(100dvh - 7rem);
+    overflow-y: auto;
+    padding: .85rem clamp(1rem, 3vw, 2rem) 1rem;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .video-store-mobile-actions {
+    grid-column: 1 / -1;
   }
 }
 
