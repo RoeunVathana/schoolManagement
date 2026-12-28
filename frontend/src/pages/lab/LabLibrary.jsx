@@ -38,6 +38,7 @@ export default function LabLibrary() {
         <nav className="lab-header-nav" aria-label="CampusFlow navigation">
           <Link className="is-active" to="/course/html"><PublicNavIcon name="academy" /><span>{isKhmer ? "សាលា CampusFlow" : "Academy"}</span></Link>
           <Link to="/courses#courses"><PublicNavIcon name="library" /><span>{isKhmer ? "វគ្គសិក្សា" : "Browse courses"}</span></Link>
+          <Link to="/templates"><PublicNavIcon name="library" /><span>{isKhmer ? "គំរូ UI" : "Templates"}</span></Link>
           <Link to="/community"><PublicNavIcon name="community" /><span>{isKhmer ? "សហគមន៍" : "Community"}</span></Link>
           <Link to="/about"><PublicNavIcon name="about" /><span>{isKhmer ? "អំពីយើង" : "About"}</span></Link>
           <Link to="/courses#faq"><PublicNavIcon name="faq" /><span>FAQ</span></Link>
@@ -56,6 +57,7 @@ export default function LabLibrary() {
           <nav id="lab-library-mobile-menu" className="lab-library-mobile-menu" aria-label="CampusFlow navigation">
             <Link className="is-active" to="/course/html" onClick={closeMobileMenu}><PublicNavIcon name="academy" /><span>{isKhmer ? "CampusFlow Academy" : "Academy"}</span></Link>
             <Link to="/courses#courses" onClick={closeMobileMenu}><PublicNavIcon name="library" /><span>{isKhmer ? "Courses" : "Browse courses"}</span></Link>
+            <Link to="/templates" onClick={closeMobileMenu}><PublicNavIcon name="library" /><span>{isKhmer ? "គំរូ UI" : "Templates"}</span></Link>
             <Link to="/lab" onClick={closeMobileMenu}><PublicNavIcon name="code" /><span>{isKhmer ? "Programming Lab" : "Programming lab"}</span></Link>
             <Link to="/community" onClick={closeMobileMenu}><PublicNavIcon name="community" /><span>Community</span></Link>
             <Link to="/about" onClick={closeMobileMenu}><PublicNavIcon name="about" /><span>About</span></Link>
