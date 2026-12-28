@@ -27,6 +27,26 @@ type Judge0Result = {
 };
 
 const DEFAULT_JUDGE0_URL = 'https://ce.judge0.com';
+const DEFAULT_ONLINE_COMPILER_GUEST_URL = 'https://api.onlinecompiler.io/api/guest/run-code/';
+
+const onlineCompilerByLanguage: Record<CodeRunnerLanguage, string> = {
+  c: 'gcc-15',
+  cpp: 'g++-15-cpp23',
+  csharp: 'dotnet-csharp-10',
+  dart: 'dart-3.13',
+  go: 'go-1.26',
+  java: 'openjdk-25',
+  javascript: 'nodejs-24',
+  kotlin: 'kotlin-2.4',
+  laravel: 'php-8.5',
+  node: 'nodejs-24',
+  php: 'php-8.5',
+  python: 'python-3.14',
+  rust: 'rust-1.93',
+  shell: 'bash-5.2',
+  sql: 'sqlite-3',
+  swift: 'swift-6.4',
+};
 
 // Judge0 language IDs are stable runtime identifiers exposed by its public
 // CE instance. CODE_RUNNER_URL can still point to a private Judge0 or Piston
@@ -140,9 +160,61 @@ export class CodeRunnerService {
     }
 
     const { provider } = this.settings();
-    if (provider === 'judge0') return this.executeJudge0(endpoint, runtime, code, stdin, headers);
+    if (provider === 'judge0') {
+      try {
+        return await this.executeJudge0(endpoint, runtime, code, stdin, headers);
+      } catch (error) {
+        // Judge0 CE can temporarily reject its public submission queue. Keep
+        // the lab usable by falling back to another isolated runner instead of
+        // exposing a generic "rejected the request" error to learners.
+        try {
+          return await this.executeOnlineCompiler(language, code, stdin);
+        } catch {
+          throw error;
+        }
+      }
+    }
 
     return this.executePiston(endpoint, runtime, code, stdin, headers);
+  }
+
+  private async executeOnlineCompiler(language: CodeRunnerLanguage, code: string, stdin: string) {
+    const configuredKey = this.config.get<string>('ONLINECOMPILER_API_KEY')?.trim() || this.config.get<string>('CODE_RUNNER_FALLBACK_API_KEY')?.trim();
+    const configuredBaseUrl = this.config.get<string>('ONLINECOMPILER_URL')?.trim().replace(/\/$/, '');
+    const endpoint = configuredBaseUrl
+      ? `${configuredBaseUrl}${configuredBaseUrl.endsWith('/run-code-sync') ? '/' : '/run-code-sync/'}`
+      : (configuredKey ? 'https://api.onlinecompiler.io/api/run-code-sync/' : DEFAULT_ONLINE_COMPILER_GUEST_URL);
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' };
+    if (configuredKey) headers.Authorization = configuredKey;
+
+    let response: Response;
+    try {
+      response = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ compiler: onlineCompilerByLanguage[language], code, input: stdin }),
+        signal: AbortSignal.timeout(15000),
+        redirect: 'error',
+      });
+    } catch {
+      throw new ServiceUnavailableException('The fallback code runner is unavailable. Please try again shortly.');
+    }
+
+    const payload = await response.json().catch(() => ({})) as { output?: string; error?: string; status?: string; exit_code?: number; signal?: string | null; message?: string };
+    if (!response.ok) throw new ServiceUnavailableException(clampOutput(payload?.message || payload?.error, 500) || 'The fallback code runner rejected the request.');
+
+    return {
+      language: onlineCompilerByLanguage[language],
+      compile: null,
+      run: this.stage({
+        stdout: payload.output,
+        stderr: payload.error,
+        code: payload.exit_code ?? null,
+        signal: payload.signal,
+        status: payload.status,
+        message: payload.status && payload.status !== 'success' ? payload.error || payload.status : null,
+      }),
+    };
   }
 
   private async executePiston(endpoint: string, runtime: Runtime, code: string, stdin: string, headers: Record<string, string>) {
