@@ -1,75 +1,169 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api, { unwrap } from '../../api/axios';
+import BrandLogo from '../../components/BrandLogo';
+import LanguageSwitcher from '../../components/LanguageSwitcher';
+import PublicNavIcon from '../../components/PublicNavIcon';
+import ThemeSwitch from '../../components/ThemeSwitch';
 import { useAuth } from '../../hooks/useAuth';
 import { useLanguage } from '../../context/LanguageContext';
+import './template-store.css';
 
 const empty = { title: '', slug: '', description: '', category: 'Website', framework: 'React', previewUrl: '', imageUrl: '', price: '', currency: 'USD', published: false };
-const money = (value, currency) => `${Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`;
+const managerRoles = ['OWNER', 'ADMIN', 'TEACHER', 'STUDENT', 'CUSTOMER'];
+const money = (value, currency) => `${Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency || 'USD'}`;
+const normalize = (value) => String(value || '').trim().toLowerCase();
+
+function TemplateMark({ template }) {
+  const initials = String(template?.title || 'UI').split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'UI';
+  return <span className="template-card-mark" aria-hidden="true">{initials}</span>;
+}
+
+function Stat({ value, label }) {
+  return <div className="template-hero-stat"><strong>{value}</strong><span>{label}</span></div>;
+}
 
 export default function TemplateStore() {
   const { user } = useAuth();
   const { language } = useLanguage();
   const km = language === 'km';
   const navigate = useNavigate();
-  const admin = user?.role === 'ADMIN';
+  const manager = managerRoles.includes(user?.role);
+  const elevated = ['OWNER', 'ADMIN'].includes(user?.role);
   const [templates, setTemplates] = useState([]);
   const [purchases, setPurchases] = useState([]);
   const [form, setForm] = useState(empty);
   const [editingId, setEditingId] = useState('');
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('All');
+  const [studioOpen, setStudioOpen] = useState(false);
+
   const refresh = useCallback(async () => {
+    setLoading(true);
     try {
       const [catalog, owned] = await Promise.all([
-        api.get(admin ? '/templates/admin/all' : '/templates'),
+        api.get(manager ? '/templates/manage' : '/templates'),
         ['STUDENT', 'CUSTOMER'].includes(user?.role) ? api.get('/templates/mine/purchases') : Promise.resolve(null),
       ]);
       setTemplates(unwrap(catalog) || []);
       setPurchases(owned ? unwrap(owned) || [] : []);
-    } catch (e) { setError(e.response?.data?.message || 'Could not load templates.'); }
-  }, [admin, user?.role]);
+      setError('');
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || (km ? 'មិនអាចផ្ទុកគំរូបានទេ។' : 'Could not load templates.'));
+    } finally { setLoading(false); }
+  }, [km, manager, user?.role]);
+
   useEffect(() => { refresh(); }, [refresh]);
-  const owned = new Set(purchases.map((purchase) => purchase.templateId));
-  const save = async (event) => {
-    event.preventDefault(); setBusy(true); setError(''); setNotice('');
-    try {
-      const hasArchive = templates.some((template) => template.id === editingId && template.fileName);
-      const response = editingId ? await api.patch(`/templates/admin/${editingId}`, { ...form, published: hasArchive && form.published }) : await api.post('/templates/admin', { ...form, published: false });
-      const template = unwrap(response);
-      if (file) { const data = new FormData(); data.append('file', file); await api.post(`/templates/admin/${template.id}/archive`, data, { timeout: 60000 }); }
-      if (file && form.published) await api.patch(`/templates/admin/${template.id}`, { ...form, published: true });
-      setNotice('Template saved. Publish it after uploading the ZIP archive.'); setForm(empty); setEditingId(''); setFile(null); await refresh();
-    } catch (e) { setError(e.response?.data?.message || 'Could not save the template.'); }
-    finally { setBusy(false); }
+
+  const categories = useMemo(() => ['All', ...new Set(templates.map((template) => template.category).filter(Boolean))], [templates]);
+  const visibleTemplates = useMemo(() => {
+    const needle = normalize(query);
+    return templates.filter((template) => {
+      const matchesCategory = category === 'All' || template.category === category;
+      const haystack = normalize(`${template.title} ${template.description} ${template.category} ${template.framework} ${template.createdBy?.fullName}`);
+      return matchesCategory && (!needle || haystack.includes(needle));
+    });
+  }, [category, query, templates]);
+  const owned = useMemo(() => new Set(purchases.map((purchase) => purchase.templateId)), [purchases]);
+  const canEdit = (template) => elevated || template.createdById === user?.id;
+
+  const resetForm = () => { setForm(empty); setEditingId(''); setFile(null); };
+  const editTemplate = (template) => {
+    setEditingId(template.id);
+    setForm({ ...empty, ...template, price: String(template.price), published: Boolean(template.published) });
+    setFile(null);
+    setStudioOpen(true);
+    window.requestAnimationFrame(() => document.querySelector('.template-studio')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
+
+  const save = async (event) => {
+    event.preventDefault();
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const existing = editingId ? templates.find((template) => template.id === editingId) : null;
+      const publish = Boolean(form.published && (file || existing?.fileName));
+      const publishBeforeUpload = Boolean(editingId && publish && existing?.fileName);
+      const payload = { ...form, published: publishBeforeUpload };
+      const response = editingId ? await api.patch(`/templates/manage/${editingId}`, payload) : await api.post('/templates/manage', { ...payload, published: false });
+      const saved = unwrap(response);
+      if (file) {
+        const data = new FormData();
+        data.append('file', file);
+        await api.post(`/templates/manage/${saved.id}/archive`, data, { timeout: 60000 });
+      }
+      if (publish && (file || existing?.fileName)) await api.patch(`/templates/manage/${saved.id}`, { ...payload, published: true });
+      setNotice(km ? 'បានរក្សាទុកគំរូដោយជោគជ័យ។' : (publish ? 'Template published successfully.' : 'Template saved as a draft.'));
+      resetForm();
+      setStudioOpen(true);
+      await refresh();
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || (km ? 'មិនអាចរក្សាទុកគំរូបានទេ។' : 'Could not save the template.'));
+    } finally { setBusy(false); }
+  };
+
+  const remove = async (template) => {
+    if (!window.confirm(km ? `លុបគំរូ «${template.title}» មែនទេ?` : `Delete “${template.title}”?`)) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await api.delete(`/templates/manage/${template.id}`);
+      if (editingId === template.id) resetForm();
+      setNotice(km ? 'បានលុបគំរូ។' : 'Template deleted.');
+      await refresh();
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || (km ? 'មិនអាចលុបគំរូបានទេ។' : 'Could not delete the template.'));
+    } finally { setBusy(false); }
+  };
+
   const add = async (id) => {
     if (!user || !['STUDENT', 'CUSTOMER'].includes(user.role)) { navigate('/login/student', { state: { from: '/templates' } }); return; }
     setBusy(true); setError('');
     try { await api.post('/business/cart/items', { templateId: id }); navigate('/plans#cart'); }
-    catch (e) { setError(e.response?.data?.message || 'Could not add template to cart.'); }
+    catch (requestError) { setError(requestError.response?.data?.message || (km ? 'មិនអាចបន្ថែមទៅកន្ត្រកបានទេ។' : 'Could not add template to cart.')); }
     finally { setBusy(false); }
   };
+
   const download = async (template) => {
     setBusy(true); setError('');
     try {
       const response = await api.get(`/templates/${template.id}/download`, { responseType: 'blob', timeout: 60000 });
       const url = URL.createObjectURL(response.data); const link = document.createElement('a');
       link.href = url; link.download = `${template.slug}.zip`; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-    } catch (e) { setError(e.response?.data?.message || 'Could not download the template.'); }
+    } catch (requestError) { setError(requestError.response?.data?.message || (km ? 'មិនអាចទាញយកបានទេ។' : 'Could not download the template.')); }
     finally { setBusy(false); }
   };
+
   const field = (name) => (event) => setForm((current) => ({ ...current, [name]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }));
 
-  return <main className="min-h-screen bg-[#f5f9fc] px-4 pb-16 pt-8 text-[#10243f] dark:bg-[#0b1220] dark:text-white sm:px-7">
-    <div className="mx-auto max-w-7xl"><header className="flex flex-wrap items-center justify-between gap-3"><Link to="/" className="text-xl font-black">Campus<span className="text-[#f06f5b]">Flow</span></Link><div className="flex gap-2"><Link to="/courses" className="rounded-xl border px-4 py-2 text-sm font-bold">{km ? 'វគ្គសិក្សា' : 'Courses'}</Link><Link to="/plans#cart" className="rounded-xl bg-[#10243f] px-4 py-2 text-sm font-bold text-white">{km ? 'កន្ត្រក' : 'Cart / checkout'}</Link></div></header>
-      <div className="mt-9 rounded-[2rem] bg-[#10243f] px-6 py-9 text-white sm:px-10"><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-200">CampusFlow templates</p><h1 className="mt-3 text-3xl font-black sm:text-4xl">{km ? 'ទិញគំរូ UI សម្រាប់គម្រោងរបស់អ្នក' : 'UI templates for your next project'}</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-white/75">{km ? 'មើលគំរូជាមុន បង់ប្រាក់តាម KHQR ហើយទាញយកកូដបន្ទាប់ពីការទូទាត់បានបញ្ជាក់។' : 'Preview a template, pay with KHQR, and download the ZIP after payment is confirmed.'}</p></div>
-      {error && <p role="alert" className="mt-5 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{String(error)}</p>}{notice && <p role="status" className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
-      {admin && <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-[#111c30] sm:p-7"><h2 className="text-xl font-black">{editingId ? 'Edit template' : 'Add template'}</h2><form onSubmit={save} className="mt-5 grid max-w-4xl gap-4 sm:grid-cols-2">{[['title','Title'],['slug','Slug'],['category','Category'],['framework','Framework'],['previewUrl','Live preview URL (HTTPS)'],['imageUrl','Cover image URL (HTTPS)'],['price','Price']].map(([name,label]) => <label key={name} className="text-sm font-bold">{label}<input className="input mt-1.5" type={name === 'price' ? 'number' : 'text'} step={name === 'price' ? '0.01' : undefined} min={name === 'price' ? '0.01' : undefined} required={['title','price'].includes(name)} value={form[name]} onChange={field(name)} /></label>)}<label className="text-sm font-bold">Currency<select className="input mt-1.5" value={form.currency} onChange={field('currency')}><option>USD</option><option>KHR</option></select></label><label className="sm:col-span-2 text-sm font-bold">Description<textarea className="input mt-1.5 min-h-24" value={form.description} onChange={field('description')} /></label><label className="sm:col-span-2 text-sm font-bold">Template ZIP (up to 20 MB)<input className="mt-2 block w-full text-sm" type="file" accept=".zip,application/zip" onChange={(event) => setFile(event.target.files?.[0] || null)} /></label><label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={form.published} onChange={field('published')} />Publish after ZIP upload</label><div className="flex gap-2 sm:col-span-2"><button disabled={busy} className="rounded-xl bg-[#10243f] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">Save template</button>{editingId && <button type="button" onClick={() => { setEditingId(''); setForm(empty); setFile(null); }} className="rounded-xl border px-5 py-3 text-sm font-bold">Cancel</button>}</div></form></section>}
-      {purchases.length > 0 && <section className="mt-10"><h2 className="text-2xl font-black">{km ? 'គំរូដែលខ្ញុំបានទិញ' : 'My purchased templates'}</h2><div className="mt-4 flex flex-wrap gap-3">{purchases.map((purchase) => <button key={purchase.templateId} type="button" disabled={busy} onClick={() => download(purchase.template)} className="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white">↓ {purchase.template.title}</button>)}</div></section>}
-      <section className="mt-10"><h2 className="text-2xl font-black">{km ? 'ជ្រើសរើសគំរូ' : 'Explore templates'}</h2>{templates.length ? <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{templates.map((template) => <article key={template.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-[#111c30]"><div className="flex aspect-[16/10] items-center justify-center bg-gradient-to-br from-[#163455] to-[#188b87]">{template.imageUrl ? <img src={template.imageUrl} alt="" className="h-full w-full object-cover" /> : <span className="text-5xl font-black text-white/70">UI</span>}</div><div className="p-5"><div className="flex flex-wrap gap-2 text-xs font-bold text-emerald-700"><span>{template.category}</span><span>· {template.framework}</span>{admin && <span>· {template.published ? 'Published' : 'Draft'} · {template.fileName || 'No ZIP'}</span>}</div><h3 className="mt-2 text-xl font-black">{template.title}</h3><p className="mt-2 line-clamp-3 min-h-14 text-sm text-slate-500">{template.description || 'Ready to customize for your project.'}</p><p className="mt-4 text-2xl font-black">{money(template.price, template.currency)}</p><div className="mt-4 flex flex-wrap gap-2">{template.previewUrl && <a href={template.previewUrl} target="_blank" rel="noopener noreferrer" className="rounded-xl border px-4 py-2.5 text-sm font-bold">Live preview ↗</a>}{admin ? <button type="button" onClick={() => { setEditingId(template.id); setForm({ ...empty, ...template, price: String(template.price) }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="rounded-xl bg-[#10243f] px-4 py-2.5 text-sm font-bold text-white">Edit</button> : owned.has(template.id) ? <button type="button" disabled={busy} onClick={() => download(template)} className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white">Download ZIP</button> : <button type="button" disabled={busy} onClick={() => add(template.id)} className="rounded-xl bg-[#10243f] px-4 py-2.5 text-sm font-bold text-white">{km ? 'បន្ថែមទៅកន្ត្រក' : 'Add to cart'}</button>}</div></div></article>)}</div> : <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-[#111c30]">{km ? 'មិនទាន់មានគំរូទេ។' : 'No templates published yet.'}</div>}</section>
+  return <main className="template-store">
+    <header className="template-store-header">
+      <Link to="/" className="template-store-brand" aria-label="CampusFlow home"><span className="template-store-brand-mark"><BrandLogo alt="" /></span><span><strong>Campus<span>Flow</span></strong><small>{km ? 'គំរូ UI សម្រាប់អ្នកបង្កើត' : 'CREATOR TEMPLATE MARKET'}</small></span></Link>
+      <nav className="template-store-nav" aria-label="Template marketplace navigation"><Link to="/courses">{km ? 'វគ្គសិក្សា' : 'Courses'}</Link><Link to="/lab">{km ? 'មន្ទីរពិសោធន៍' : 'Lab'}</Link><Link className="is-active" to="/templates">{km ? 'គំរូ UI' : 'Templates'}</Link></nav>
+      <div className="template-store-actions"><LanguageSwitcher variant="public" /><ThemeSwitch /><Link className="template-store-cart" to="/plans#cart"><PublicNavIcon name="dashboard" /><span>{km ? 'កន្ត្រក' : 'Cart'}</span></Link>{user ? <Link className="template-store-account" to={elevated ? '/admin/dashboard' : user.role === 'TEACHER' ? '/teacher/dashboard' : '/student/dashboard'}>{km ? 'ផ្ទាំងគ្រប់គ្រង' : 'Dashboard'}</Link> : <Link className="template-store-login" to="/login/student">{km ? 'ចូលគណនី' : 'Sign in'}</Link>}</div>
+    </header>
+
+    <section className="template-hero">
+      <div className="template-hero-copy"><span className="template-eyebrow"><i /> {km ? 'ទីផ្សារគំរូ CampusFlow' : 'CAMPUSFLOW CREATOR MARKET'}</span><h1>{km ? 'បង្កើតអ្វីដែលមើលទៅអស្ចារ្យ។' : 'Ship beautiful interfaces faster.'}</h1><p>{km ? 'រកមើលគំរូ UI ដែលអាចប្រើបានភ្លាមៗ ឬបង្កើតគំរូផ្ទាល់ខ្លួនរបស់អ្នកសម្រាប់សហគមន៍ CampusFlow។' : 'Discover polished, production-ready UI kits made for modern products—or publish your own work for the next creator.'}</p><div className="template-hero-actions"><a href="#marketplace" className="template-primary-button">{km ? 'រកមើលគំរូ' : 'Explore templates'} <span>↘</span></a>{manager && <button type="button" className="template-ghost-button" onClick={() => { setStudioOpen(true); window.requestAnimationFrame(() => document.querySelector('.template-studio')?.scrollIntoView({ behavior: 'smooth' })); }}>{km ? 'បង្កើតគំរូ' : 'Create a template'} <span>＋</span></button>}</div></div>
+      <div className="template-hero-art" aria-hidden="true"><div className="template-orbit template-orbit-one" /><div className="template-orbit template-orbit-two" /><div className="template-hero-card template-hero-card-back"><span>01</span><b>Design<br />systems</b></div><div className="template-hero-card template-hero-card-front"><span className="template-card-kicker">LIVE PREVIEW</span><strong>Build something<br /><em>remarkable.</em></strong><div className="template-hero-lines"><i /><i /><i /></div><span className="template-hero-chip">React · Tailwind · UI</span></div></div>
+      <div className="template-hero-stats"><Stat value={`${templates.length || '—'}`} label={km ? 'គំរូក្នុងទីផ្សារ' : 'templates in market'} /><Stat value="20MB" label={km ? 'ទំហំ ZIP អតិបរមា' : 'max ZIP upload'} /><Stat value="KHQR" label={km ? 'ការទូទាត់មានសុវត្ថិភាព' : 'secure checkout'} /></div>
+    </section>
+
+    <div className="template-store-content">
+      {(error || notice) && <div className={`template-alert ${error ? 'is-error' : 'is-success'}`} role={error ? 'alert' : 'status'}><span>{error ? '!' : '✓'}</span>{error || notice}</div>}
+
+      {manager && <section className={`template-studio ${studioOpen ? 'is-open' : ''}`}>
+        <button type="button" className="template-studio-heading" onClick={() => setStudioOpen((open) => !open)} aria-expanded={studioOpen}><span><small>{elevated ? (km ? 'អ្នកគ្រប់គ្រង' : 'MANAGEMENT STUDIO') : (km ? 'អ្នកបង្កើត' : 'CREATOR STUDIO')}</small><strong>{editingId ? (km ? 'កែសម្រួលគំរូ' : 'Edit template') : (km ? 'បង្កើតគំរូថ្មី' : 'Create a new template')}</strong></span><span className="template-studio-toggle">{studioOpen ? '−' : '+'}</span></button>
+        {studioOpen && <form className="template-studio-form" onSubmit={save}><div className="template-form-intro"><span className="template-form-icon"><PublicNavIcon name="library" /></span><div><strong>{editingId ? (km ? 'ធ្វើឱ្យគំរូរបស់អ្នកកាន់តែល្អ' : 'Make your template even better') : (km ? 'ចែករំលែកការរចនារបស់អ្នក' : 'Share your design with the community')}</strong><p>{km ? 'បំពេញព័ត៌មានខាងក្រោម ហើយបញ្ចូល ZIP ដើម្បីបើកការទាញយក។' : 'Add the details below and upload a ZIP archive to enable secure downloads.'}</p></div></div><div className="template-form-grid"><label>Title<input value={form.title} onChange={field('title')} placeholder="e.g. Aurora Dashboard" required /></label><label>Slug<input value={form.slug} onChange={field('slug')} placeholder="aurora-dashboard" /></label><label>Category<input value={form.category} onChange={field('category')} placeholder="Dashboard" /></label><label>Framework<input value={form.framework} onChange={field('framework')} placeholder="React + Tailwind" /></label><label>Price<input type="number" min="0.01" step="0.01" value={form.price} onChange={field('price')} placeholder="49.00" required /></label><label>Currency<select value={form.currency} onChange={field('currency')}><option>USD</option><option>KHR</option></select></label><label className="template-form-wide">Live preview URL <input value={form.previewUrl} onChange={field('previewUrl')} placeholder="https://your-demo.com" /></label><label className="template-form-wide">Cover image URL <input value={form.imageUrl} onChange={field('imageUrl')} placeholder="https://images.example.com/cover.jpg" /></label><label className="template-form-wide">Description<textarea value={form.description} onChange={field('description')} placeholder="Tell creators what makes this template special." /></label><label className="template-upload template-form-wide"><span>Template ZIP <small>Max 20MB · .zip only</small></span><input type="file" accept=".zip,application/zip" onChange={(event) => setFile(event.target.files?.[0] || null)} />{file && <em>{file.name}</em>}</label></div><div className="template-studio-footer"><label className="template-publish-toggle"><input type="checkbox" checked={form.published} onChange={field('published')} /><span><strong>{km ? 'បោះពុម្ពនៅពេលរក្សាទុក' : 'Publish when saved'}</strong><small>{km ? 'គំរូត្រូវការឯកសារ ZIP មុនពេលបោះពុម្ព។' : 'A ZIP archive is required before publishing.'}</small></span></label><div className="template-form-actions"><button type="button" className="template-secondary-button" onClick={() => { resetForm(); setStudioOpen(false); }}>{km ? 'បោះបង់' : 'Cancel'}</button><button disabled={busy} className="template-primary-button" type="submit">{busy ? 'Saving…' : editingId ? (km ? 'រក្សាទុកការកែប្រែ' : 'Save changes') : (km ? 'បង្កើតគំរូ' : 'Create template')}</button></div></div></form>}
+      </section>}
+
+      {purchases.length > 0 && <section className="template-purchases"><div><span className="template-section-kicker">YOUR LIBRARY</span><h2>{km ? 'គំរូដែលអ្នកបានទិញ' : 'Your purchased templates'}</h2></div><div className="template-purchase-list">{purchases.map((purchase) => <button key={purchase.templateId} type="button" disabled={busy} onClick={() => download(purchase.template)}><span>↓</span>{purchase.template.title}</button>)}</div></section>}
+
+      <section id="marketplace" className="template-marketplace"><div className="template-section-heading"><div><span className="template-section-kicker">CURATED COLLECTION</span><h2>{km ? 'គំរូសម្រាប់គម្រោងបន្ទាប់របស់អ្នក' : 'Find your next starting point.'}</h2><p>{km ? 'គំរូដែលបានរៀបចំសម្រាប់អ្នកបង្កើតដែលចង់ចាប់ផ្តើមលឿន។' : 'A focused collection of thoughtful interfaces, ready to customize and ship.'}</p></div><div className="template-results-count">{visibleTemplates.length} <span>{km ? 'លទ្ធផល' : 'results'}</span></div></div><div className="template-toolbar"><label className="template-search"><PublicNavIcon name="search" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={km ? 'ស្វែងរកគំរូ...' : 'Search templates...'} aria-label={km ? 'ស្វែងរកគំរូ' : 'Search templates'} /></label><div className="template-filter-list" role="list" aria-label={km ? 'ប្រភេទគំរូ' : 'Template categories'}>{categories.map((item) => <button type="button" key={item} className={category === item ? 'is-active' : ''} onClick={() => setCategory(item)}>{item === 'All' ? (km ? 'ទាំងអស់' : 'All') : item}</button>)}</div></div>{loading ? <div className="template-empty"><span className="template-loader" /><p>{km ? 'កំពុងផ្ទុកគំរូ...' : 'Loading templates…'}</p></div> : visibleTemplates.length ? <div className="template-grid">{visibleTemplates.map((template, index) => { const mine = canEdit(template); const purchased = owned.has(template.id); return <article className={`template-card ${index === 0 ? 'is-featured' : ''}`} key={template.id}><div className="template-card-visual">{template.imageUrl ? <img src={template.imageUrl} alt="" loading="lazy" /> : <div className="template-card-gradient"><TemplateMark template={template} /><span>{template.framework || 'UI KIT'}</span></div>}<div className="template-card-overlay"><span>{template.category || 'Interface'}</span>{!template.published && <span className="template-draft-pill">DRAFT</span>}</div>{template.previewUrl && <a className="template-preview-pill" href={template.previewUrl} target="_blank" rel="noopener noreferrer">{km ? 'មើលសាកល្បង' : 'Live preview'} <span>↗</span></a>}</div><div className="template-card-body"><div className="template-card-meta"><span>{template.framework || 'UI kit'}</span><span>{template.createdBy?.fullName || 'CampusFlow creator'}</span></div><h3>{template.title}</h3><p>{template.description || (km ? 'គំរូដែលអាចកែប្រែបានសម្រាប់គម្រោងរបស់អ្នក។' : 'A polished foundation ready to make your own.')}</p><div className="template-card-footer"><strong>{money(template.price, template.currency)}</strong><div className="template-card-actions">{mine && <><button type="button" className="template-icon-button" onClick={() => editTemplate(template)} aria-label={`Edit ${template.title}`}>✎</button><button type="button" className="template-icon-button is-danger" onClick={() => remove(template)} aria-label={`Delete ${template.title}`}>×</button></>}{purchased ? <button type="button" className="template-card-button is-owned" onClick={() => download(template)} disabled={busy}>↓ {km ? 'ទាញយក' : 'Download'}</button> : !mine && <button type="button" className="template-card-button" onClick={() => add(template.id)} disabled={busy}>{km ? 'ទិញគំរូ' : 'Get template'} <span>→</span></button>}</div></div></div></article>; })}</div> : <div className="template-empty"><span className="template-empty-orb">✦</span><h3>{km ? 'មិនទាន់មានគំរូទេ' : 'No templates found'}</h3><p>{km ? 'សាកល្បងពាក្យស្វែងរក ឬជ្រើសប្រភេទផ្សេងទៀត។' : 'Try another search term or category.'}</p></div>}</section>
     </div>
+    <footer className="template-store-footer"><Link to="/"><BrandLogo alt="" /> <strong>Campus<span>Flow</span></strong></Link><span>{km ? 'បង្កើត · ចែករំលែក · រីកចម្រើន' : 'Create · share · grow'}</span><Link to="/contact">{km ? 'ត្រូវការជំនួយ?' : 'Need help?'}</Link></footer>
   </main>;
 }

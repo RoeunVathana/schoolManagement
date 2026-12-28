@@ -207,6 +207,7 @@ model User {
   messageReactions              MessageReaction[]      @relation("MessageReactionUser")
   businessOrders                BusinessOrder[]
   cartItems                     BusinessCartItem[]
+  createdTemplates              UiTemplate[]          @relation("TemplateCreatedBy")
   templatePurchases             TemplatePurchase[]
   subscriptions                 UserSubscription[]
   waitlistEntries               CourseWaitlist[]
@@ -713,6 +714,7 @@ model BusinessOrderItem {
 
 model UiTemplate {
   id          String              @id @default(cuid())
+  createdById  String?
   title       String
   slug        String              @unique
   description String?             @db.Text
@@ -727,10 +729,12 @@ model UiTemplate {
   published   Boolean             @default(false)
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
+  createdBy   User?               @relation("TemplateCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   cartItems   BusinessCartItem[]
   orderItems  BusinessOrderItem[]
   purchases   TemplatePurchase[]
 
+  @@index([createdById])
   @@index([published, createdAt])
   @@map("ui_templates")
 }

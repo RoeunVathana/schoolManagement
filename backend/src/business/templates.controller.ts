@@ -1,7 +1,7 @@
-import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Patch, Post, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, Patch, Post, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
+import { Prisma, Role } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { Response } from 'express';
 import { memoryStorage } from 'multer';
@@ -12,7 +12,25 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 
-const publicFields = { id: true, title: true, slug: true, description: true, category: true, framework: true, previewUrl: true, imageUrl: true, price: true, currency: true, published: true, createdAt: true } as const;
+const publicFields = {
+  id: true,
+  title: true,
+  slug: true,
+  description: true,
+  category: true,
+  framework: true,
+  previewUrl: true,
+  imageUrl: true,
+  price: true,
+  currency: true,
+  published: true,
+  createdAt: true,
+  createdBy: { select: { id: true, fullName: true, role: true } },
+} as const;
+
+const managementFields = { ...publicFields, fileName: true, createdById: true } as const;
+type AuthenticatedUser = { id: string; role: Role };
+const managerRoles = [Role.OWNER, Role.ADMIN, Role.TEACHER, Role.STUDENT] as const;
 
 @ApiTags('templates')
 @Controller('templates')
@@ -20,7 +38,9 @@ export class TemplateCatalogController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get()
-  list() { return this.prisma.uiTemplate.findMany({ where: { published: true, fileKey: { not: null } }, select: publicFields, orderBy: { createdAt: 'desc' }, take: 100 }); }
+  list() {
+    return this.prisma.uiTemplate.findMany({ where: { published: true, fileKey: { not: null } }, select: publicFields, orderBy: { createdAt: 'desc' }, take: 100 });
+  }
 
   @Get(':slug')
   async get(@Param('slug') slug: string) {
@@ -37,19 +57,32 @@ export class TemplateCatalogController {
 export class TemplateAccountController {
   constructor(private readonly prisma: PrismaService, private readonly storage: MediaStorageService) {}
 
-  @Roles(Role.ADMIN)
+  @Roles(...managerRoles)
+  @Get('manage')
+  manage(@CurrentUser() user: AuthenticatedUser) {
+    const elevated = user.role === Role.OWNER || user.role === Role.ADMIN;
+    return this.prisma.uiTemplate.findMany({
+      where: elevated ? undefined : { OR: [{ published: true, fileKey: { not: null } }, { createdById: user.id }] },
+      select: managementFields,
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+  }
+
+  // Kept for existing admin clients while the dashboard moves to /manage.
+  @Roles(Role.OWNER, Role.ADMIN)
   @Get('admin/all')
-  all() { return this.prisma.uiTemplate.findMany({ select: { ...publicFields, fileName: true }, orderBy: { createdAt: 'desc' }, take: 200 }); }
+  all() { return this.prisma.uiTemplate.findMany({ select: managementFields, orderBy: { createdAt: 'desc' }, take: 200 }); }
 
   @Roles(Role.STUDENT, Role.CUSTOMER)
   @Get('mine/purchases')
-  mine(@CurrentUser() user: any) {
+  mine(@CurrentUser() user: AuthenticatedUser) {
     return this.prisma.templatePurchase.findMany({ where: { userId: user.id }, select: { templateId: true, createdAt: true, template: { select: publicFields } }, orderBy: { createdAt: 'desc' } });
   }
 
   @Roles(Role.STUDENT, Role.CUSTOMER)
   @Get(':id/download')
-  async download(@Param('id') id: string, @CurrentUser() user: any, @Res() response: Response) {
+  async download(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser, @Res() response: Response) {
     const purchase = await this.prisma.templatePurchase.findUnique({ where: { userId_templateId: { userId: user.id, templateId: id } }, include: { template: true, order: { select: { status: true } } } });
     if (!purchase || purchase.order.status !== 'PAID' || !purchase.template.fileKey) throw new NotFoundException('Purchased template was not found.');
     const content = await this.storage.readPrivateTemplate(purchase.template.fileKey);
@@ -59,41 +92,82 @@ export class TemplateAccountController {
     response.send(content);
   }
 
-  @Roles(Role.ADMIN)
-  @Post('admin')
-  save(@Body() body: any) { return this.write(body); }
+  @Roles(...managerRoles)
+  @Post(['manage', 'admin'])
+  async save(@Body() body: any, @CurrentUser() user: AuthenticatedUser) { return this.write(body, undefined, user); }
 
-  @Roles(Role.ADMIN)
-  @Patch('admin/:id')
-  update(@Param('id') id: string, @Body() body: any) { return this.write(body, id); }
+  @Roles(...managerRoles)
+  @Patch(['manage/:id', 'admin/:id'])
+  async update(@Param('id') id: string, @Body() body: any, @CurrentUser() user: AuthenticatedUser) { return this.write(body, id, user); }
 
-  private async write(body: any, id?: string) {
-    const title = String(body?.title || '').trim();
-    const slug = String(body?.slug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-')).trim().toLowerCase();
-    const price = Number(body?.price);
-    if (title.length < 3 || title.length > 120 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 120) throw new BadRequestException('Enter a title and a URL slug.');
-    if (!Number.isFinite(price) || price <= 0 || price > 100000) throw new BadRequestException('Enter a valid price.');
-    const url = (value: any) => { const text = String(value || '').trim(); if (text && (!/^https:\/\/[^\s]+$/i.test(text) || text.length > 2048)) throw new BadRequestException('Preview and image URLs must use HTTPS.'); return text || null; };
-    const existing = id ? await this.prisma.uiTemplate.findUniqueOrThrow({ where: { id } }) : null;
-    if (body?.published && !existing?.fileKey) throw new BadRequestException('Upload the ZIP archive before publishing.');
-    const data = { title, slug, description: String(body?.description || '').trim().slice(0, 5000) || null, category: String(body?.category || 'Website').trim().slice(0, 60), framework: String(body?.framework || 'HTML/CSS').trim().slice(0, 60), previewUrl: url(body?.previewUrl), imageUrl: url(body?.imageUrl), price, currency: ['USD', 'KHR'].includes(body?.currency) ? body.currency : 'USD', published: body?.published === true };
-    return id ? this.prisma.uiTemplate.update({ where: { id }, data, select: { ...publicFields, fileName: true } }) : this.prisma.uiTemplate.create({ data: { id: randomUUID(), ...data }, select: { ...publicFields, fileName: true } });
+  @Roles(...managerRoles)
+  @Delete('manage/:id')
+  async remove(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    const template = await this.findManageable(id, user);
+    const purchases = await this.prisma.templatePurchase.count({ where: { templateId: id } });
+    if (purchases > 0) throw new BadRequestException('Purchased templates cannot be deleted. Unpublish it instead.');
+    await this.prisma.uiTemplate.delete({ where: { id } });
+    if (template.fileKey) await this.storage.removePrivateTemplate(template.fileKey).catch(() => undefined);
+    return { deleted: true, id };
   }
 
-  @Roles(Role.ADMIN)
-  @Post('admin/:id/archive')
+  @Roles(...managerRoles)
+  @Post(['manage/:id/archive', 'admin/:id/archive'])
   @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } }))
-  async upload(@Param('id') id: string, @UploadedFile() file: Express.Multer.File | undefined) {
-    const template = await this.prisma.uiTemplate.findUniqueOrThrow({ where: { id } });
+  async upload(@Param('id') id: string, @UploadedFile() file: Express.Multer.File | undefined, @CurrentUser() user: AuthenticatedUser) {
+    const template = await this.findManageable(id, user);
     if (!file || !/\.zip$/i.test(file.originalname)) throw new BadRequestException('Choose a ZIP file.');
     const key = await this.storage.uploadPrivateTemplate(file);
     try {
-      const updated = await this.prisma.uiTemplate.update({ where: { id }, data: { fileKey: key, fileName: file.originalname.slice(0, 160) }, select: { ...publicFields, fileName: true } });
+      const updated = await this.prisma.uiTemplate.update({ where: { id }, data: { fileKey: key, fileName: file.originalname.slice(0, 160) }, select: managementFields });
       if (template.fileKey) await this.storage.removePrivateTemplate(template.fileKey).catch(() => undefined);
       return updated;
     } catch (error) {
       await this.storage.removePrivateTemplate(key).catch(() => undefined);
       throw error;
     }
+  }
+
+  private async write(body: any, id: string | undefined, user: AuthenticatedUser) {
+    const title = String(body?.title || '').trim();
+    const slug = String(body?.slug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-')).trim().toLowerCase();
+    const price = Number(body?.price);
+    if (title.length < 3 || title.length > 120 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 120) throw new BadRequestException('Enter a title and a URL slug.');
+    if (!Number.isFinite(price) || price <= 0 || price > 100000) throw new BadRequestException('Enter a valid price.');
+    const url = (value: any) => { const text = String(value || '').trim(); if (text && (!/^https:\/\/[^\s]+$/i.test(text) || text.length > 2048)) throw new BadRequestException('Preview and image URLs must use HTTPS.'); return text || null; };
+    const existing = id ? await this.findManageable(id, user) : null;
+    if (body?.published && !existing?.fileKey) throw new BadRequestException('Upload the ZIP archive before publishing.');
+    const commonData = {
+      title,
+      slug,
+      description: String(body?.description || '').trim().slice(0, 5000) || null,
+      category: String(body?.category || 'Website').trim().slice(0, 60),
+      framework: String(body?.framework || 'HTML/CSS').trim().slice(0, 60),
+      previewUrl: url(body?.previewUrl),
+      imageUrl: url(body?.imageUrl),
+      price,
+      currency: ['USD', 'KHR'].includes(body?.currency) ? body.currency : 'USD',
+      published: body?.published === true,
+    };
+    try {
+      if (id) {
+        return this.prisma.uiTemplate.update({ where: { id }, data: commonData, select: managementFields });
+      }
+      return this.prisma.uiTemplate.create({
+        data: { id: randomUUID(), ...commonData, createdBy: { connect: { id: user.id } } },
+        select: managementFields,
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException('That template slug is already in use.');
+      throw error;
+    }
+  }
+
+  private async findManageable(id: string, user: AuthenticatedUser) {
+    const template = await this.prisma.uiTemplate.findUnique({ where: { id } });
+    if (!template) throw new NotFoundException('Template was not found.');
+    const elevated = user.role === Role.OWNER || user.role === Role.ADMIN;
+    if (!elevated && template.createdById !== user.id) throw new ForbiddenException('You can only manage templates you created.');
+    return template;
   }
 }
