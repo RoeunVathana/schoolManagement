@@ -11,5 +11,5 @@ import { BusinessController, BusinessPublicController } from '../business/busine
 import { BusinessService } from '../business/business.service';
 import { TemplateAccountController, TemplateCatalogController } from '../business/templates.controller';
 
-@Module({ imports: [ConfigModule, PrismaModule, TelegramModule, MailModule], controllers: [PaymentsController, BakongSettingsController, BusinessController, BusinessPublicController, TemplateCatalogController, TemplateAccountController], providers: [PaymentService, BakongSettingsService, BusinessService], exports: [PaymentService, BakongSettingsService, BusinessService] })
+@Module({ imports: [ConfigModule, PrismaModule, TelegramModule, MailModule], controllers: [PaymentsController, BakongSettingsController, BusinessController, BusinessPublicController, TemplateAccountController, TemplateCatalogController], providers: [PaymentService, BakongSettingsService, BusinessService], exports: [PaymentService, BakongSettingsService, BusinessService] })
 export class PaymentsModule {}
