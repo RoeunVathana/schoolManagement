@@ -9,6 +9,7 @@ const iconPaths = {
   back: <><path d="M19 12H5" /><path d="m11 18-6-6 6-6" /></>,
   search: <><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.5 4.5" /></>,
   dashboard: <><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></>,
+  menu: <><path d="M4 7h16M4 12h16M4 17h16" /></>,
   template: <><path d="M4 5h16v14H4z" /><path d="M8 9h8M8 13h5M8 17h3" /></>,
   chevron: <path d="m7 9 5 5 5-5" />,
   check: <path d="m5 12 4 4L19 6" />,

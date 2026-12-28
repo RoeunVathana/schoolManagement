@@ -43,6 +43,9 @@
 .template-store-nav .public-nav-icon { width: .9rem; height: .9rem; color: #229ed9; }
 .template-store-nav a:hover, .template-store-nav a.is-active { border-color: rgba(34, 158, 217, .2); color: #0d5a83; background: #edf8ff; }
 .template-store-actions { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; }
+.template-store-nav-toggle { display: none; min-height: 2.55rem; align-items: center; justify-content: center; padding: .45rem .72rem; border: 1px solid var(--template-line); border-radius: .78rem; color: var(--template-ink); background: rgba(255, 255, 255, .7); cursor: pointer; }
+.template-store-nav-toggle .public-nav-icon { width: 1rem; height: 1rem; }
+.template-store-menu-cart { display: none !important; }
 .template-store-cart, .template-store-account, .template-store-login { display: inline-flex; min-height: 2.55rem; align-items: center; justify-content: center; gap: .35rem; padding: .45rem .75rem; border: 1px solid var(--template-line); border-radius: .78rem; color: var(--template-ink); background: rgba(255, 255, 255, .7); font-size: .76rem; font-weight: 900; text-decoration: none; }
 .template-store-account { border-color: #10243f; color: #fff; background: #10243f; }
 .template-store-account:hover { background: #1c4e6b; }
@@ -191,8 +194,10 @@
 .dark .template-store-brand strong, .dark .template-section-heading h2, .dark .template-card h3, .dark .template-results-count, .dark .template-card-footer > strong { color: #f1f8fc; }
 .dark .template-store-brand small, .dark .template-card p, .dark .template-section-heading p { color: #9db0c4; }
 .dark .template-store-nav a { color: #b1c2d3; }
+.dark .template-store-nav { border-color: rgba(145, 181, 211, .2); background: rgba(13, 31, 52, .82); }
 .dark .template-store-nav a:hover, .dark .template-store-nav a.is-active { border-color: rgba(141, 228, 202, .25); color: #b5f7e1; background: rgba(141, 228, 202, .1); }
 .dark .template-store-cart, .dark .template-store-login { border-color: rgba(161, 193, 218, .25); color: #e9f5fb; background: rgba(21, 43, 70, .72); }
+.dark .template-store-nav-toggle { border-color: rgba(161, 193, 218, .25); color: #e9f5fb; background: rgba(21, 43, 70, .72); }
 .dark .template-store-account { border-color: #229ed9; background: #229ed9; }
 .dark .template-hero h1, .dark .template-hero-stat strong { color: #f3fbff; }
 .dark .template-hero p, .dark .template-hero-stat span { color: #a6b9cb; }
@@ -213,9 +218,12 @@
 @media (max-width: 1080px) {
   .template-store-brand { min-width: auto; }
   .template-store-header { flex-wrap: wrap; }
-  .template-store-nav { order: 3; flex: 1 0 100%; max-width: 100%; overflow-x: auto; padding-top: .2rem; scrollbar-width: none; }
-  .template-store-nav::-webkit-scrollbar { display: none; }
-  .template-store-nav a { flex: 0 0 auto; }
+  .template-store-cart { display: none; }
+  .template-store-nav-toggle { display: inline-flex; }
+  .template-store-nav { display: none; order: 3; flex: 1 0 100%; max-width: 100%; padding: .55rem; border: 1px solid rgba(144, 177, 207, .25); border-radius: .95rem; background: rgba(255, 255, 255, .62); }
+  .template-store-nav.is-open { display: flex; flex-wrap: wrap; }
+  .template-store-nav.is-open a { flex: 1 1 auto; }
+  .template-store-nav.is-open .template-store-menu-cart { display: inline-flex !important; }
   .template-hero { grid-template-columns: minmax(0, 1fr) minmax(16rem, .7fr); }
   .template-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .template-card.is-featured { grid-column: span 1; }
@@ -224,7 +232,8 @@
 @media (max-width: 760px) {
   .template-store-header { flex-wrap: wrap; gap: .6rem; }
   .template-store-actions { margin-left: auto; }
-  .template-store-actions .template-store-cart span { display: none; }
+  .template-store-nav.is-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
+  .template-store-nav.is-open a { width: 100%; box-sizing: border-box; }
   .template-hero { display: block; min-height: auto; padding-top: 3.5rem; }
   .template-hero-art { min-height: 18rem; margin-top: 1.8rem; }
   .template-hero-stats { margin-top: 1.5rem; gap: 1rem; }
