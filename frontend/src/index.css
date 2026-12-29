@@ -3888,6 +3888,12 @@ a, button, input, textarea, select { max-width: 100%; }
   .app-navbar [data-dashboard-language] > button > span:first-child { width: 1.75rem; height: 1.2rem; }
 }
 
+@media (max-width: 360px) {
+  .app-navbar { gap: .25rem; padding-inline: .4rem; }
+  .app-navbar > div:first-child > div:last-child { display: none; }
+  .app-navbar > div:last-child { gap: .14rem; }
+}
+
 .app-navbar .app-menu-button.is-open {
   border-color: rgb(34 158 217 / .7);
   color: #14536a;
