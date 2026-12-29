@@ -22,7 +22,7 @@ function Icon({ children, className = 'h-5 w-5' }) {
 
 function Metric({ label, value, detail, tone = 'navy' }) {
   const tones = { navy: 'bg-[#10243f] text-white', mint: 'bg-[#dff8ee] text-emerald-900', coral: 'bg-[#fff0ec] text-[#b84b3e]', amber: 'bg-[#fff7df] text-amber-900' };
-  return <div className={`rounded-2xl p-4 ${tones[tone]}`}><p className="text-[10px] font-black uppercase tracking-[.16em] opacity-70">{label}</p><p className="mt-2 text-2xl font-black">{value}</p>{detail && <p className="mt-1 text-xs font-semibold opacity-70">{detail}</p>}</div>;
+  return <div className={`rounded-2xl px-4 py-3 ${tones[tone]}`}><p className="text-[10px] font-black uppercase tracking-[.16em] opacity-70">{label}</p><p className="mt-1.5 text-2xl font-black">{value}</p>{detail && <p className="mt-1 line-clamp-2 text-xs font-semibold leading-4 opacity-70">{detail}</p>}</div>;
 }
 
 function StudentAvatar({ name }) {
@@ -205,7 +205,7 @@ export default function TeacherStudentAttendanceWorkspace() {
 
   if (loadingCourses) return <div className="card"><Loading /></div>;
 
-  return <section className="relative isolate overflow-hidden rounded-[2rem] border border-slate-200/80 bg-gradient-to-br from-white via-[#f7fbff] to-[#effaf6] p-4 shadow-[0_20px_55px_rgba(16,36,63,.08)] dark:border-slate-700/80 dark:from-[#121f35] dark:via-[#101c31] dark:to-emerald-950/20 sm:p-6 lg:p-7">
+  return <section className="relative isolate overflow-hidden rounded-[1.6rem] border border-slate-200/80 bg-gradient-to-br from-white via-[#f7fbff] to-[#effaf6] p-4 shadow-[0_16px_42px_rgba(16,36,63,.08)] dark:border-slate-700/80 dark:from-[#121f35] dark:via-[#101c31] dark:to-emerald-950/20 sm:p-5 lg:p-6">
     <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[#8de4ca]/20 blur-3xl dark:bg-[#8de4ca]/10" />
     <div className="relative">
       <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
@@ -238,10 +238,39 @@ export default function TeacherStudentAttendanceWorkspace() {
 }
 
 function Overview({ courses, selectedCourse, students, summary, courseRate, copy, onChoose }) {
-  return <div className="mt-6 space-y-6">
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric label={copy.students} value={students.length} detail={copy.active} tone="mint" /><Metric label={copy.attendance} value={summary.rate == null ? '—' : `${summary.rate}%`} detail={summary.recorded ? `${summary.recorded}/${summary.total} ${copy.recorded}` : copy.noAttendanceToday} tone="navy" /><Metric label={copy.present} value={summary.present} detail={summary.recorded ? copy.today : copy.noAttendanceToday} tone="mint" /><Metric label={copy.absent} value={summary.absent} detail={summary.recorded ? copy.today : copy.noAttendanceToday} tone="coral" /></div>
-    <div><div className="mb-3 flex items-end justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[.2em] text-coral">{copy.choose}</p><h3 className="mt-1 text-xl font-black text-ink dark:text-white">{copy.classes}</h3></div><span className="text-xs font-bold text-slate-400">{courses.length} {copy.classGroup}</span></div>
-      <div className="grid gap-4 lg:grid-cols-2">{courses.map((course) => { const selected = course.id === selectedCourse?.id; const count = selected ? students.length : course._count?.enrollments ?? 0; return <article key={course.id} className={`group rounded-2xl border bg-white/85 p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg dark:bg-slate-900/70 ${selected ? 'border-[#65d4b5] ring-4 ring-[#dff8ee]' : 'border-slate-200 dark:border-slate-700'}`}><div className="flex items-start justify-between gap-4"><div className="flex min-w-0 items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#10243f] text-[#a5f1dc]"><Icon><path d="M4 5.5 12 2l8 3.5v6L12 15l-8-3.5v-6Z" /><path d="M7 13v4.5L12 20l5-2.5V13" /></Icon></span><div className="min-w-0"><p className="truncate text-lg font-black text-ink dark:text-white">{course.courseName}</p><p className="mt-1 text-xs font-bold text-slate-400">{course.courseCode} · {course.teacher?.user?.fullName || copy.teacher}</p></div></div><span className="rounded-full bg-[#dff8ee] px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-800">{copy.active}</span></div><div className="mt-5 grid grid-cols-3 gap-2 text-xs"><div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"><p className="text-slate-400">{copy.students}</p><p className="mt-1 text-lg font-black text-ink dark:text-white">{count}</p></div><div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"><p className="text-slate-400">{copy.attendance}</p><p className="mt-1 text-lg font-black text-ink dark:text-white">{selected && courseRate != null ? `${courseRate}%` : '—'}</p><p className="mt-0.5 text-[10px] font-semibold text-slate-400">{copy.allTime}</p></div><div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"><p className="text-slate-400">{copy.started}</p><p className="mt-1 truncate font-black text-ink dark:text-white">{course.startDate ? new Date(course.startDate).toLocaleDateString() : '—'}</p></div></div><button type="button" onClick={() => onChoose(course.id, 'take')} className="mt-5 inline-flex min-h-10 items-center gap-2 text-sm font-black text-[#1a876e] transition group-hover:gap-3">{copy.open}<span aria-hidden="true">→</span></button></article>; })}</div>
+  return <div className="mt-5 space-y-4">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <Metric label={copy.students} value={students.length} detail={copy.active} tone="mint" />
+      <Metric label={copy.attendance} value={summary.rate == null ? '—' : `${summary.rate}%`} detail={summary.recorded ? `${summary.recorded}/${summary.total} ${copy.recorded}` : copy.noAttendanceToday} tone="navy" />
+      <Metric label={copy.present} value={summary.present} detail={summary.recorded ? copy.today : copy.noAttendanceToday} tone="mint" />
+      <Metric label={copy.absent} value={summary.absent} detail={summary.recorded ? copy.today : copy.noAttendanceToday} tone="coral" />
+    </div>
+    <div>
+      <div className="mb-3 flex items-end justify-between gap-3">
+        <div><p className="text-[10px] font-black uppercase tracking-[.2em] text-coral">{copy.choose}</p><h3 className="mt-1 text-xl font-black text-ink dark:text-white">{copy.classes}</h3></div>
+        <span className="text-xs font-bold text-slate-400">{courses.length} {copy.classGroup}</span>
+      </div>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {courses.map((course) => {
+          const selected = course.id === selectedCourse?.id;
+          const count = selected ? students.length : course._count?.enrollments ?? 0;
+          return <article key={course.id} className={`group rounded-2xl border bg-white/85 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:bg-slate-900/70 ${selected ? 'border-[#65d4b5] ring-1 ring-[#65d4b5]/30 dark:ring-emerald-300/15' : 'border-slate-200 dark:border-slate-700'}`}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#10243f] text-[#a5f1dc]"><Icon><path d="M4 5.5 12 2l8 3.5v6L12 15l-8-3.5v-6Z" /><path d="M7 13v4.5L12 20l5-2.5V13" /></Icon></span>
+                <div className="min-w-0"><p className="truncate text-base font-black text-ink dark:text-white">{course.courseName}</p><p className="mt-1 truncate text-xs font-bold text-slate-400">{course.courseCode} · {course.teacher?.user?.fullName || copy.teacher}</p></div>
+              </div>
+              <span className="shrink-0 rounded-full bg-[#dff8ee] px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-800">{copy.active}</span>
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
+              <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/70"><p className="text-slate-400">{copy.students}</p><p className="mt-1 text-lg font-black text-ink dark:text-white">{count}</p></div>
+              <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/70"><p className="text-slate-400">{copy.attendance}</p><p className="mt-1 text-lg font-black text-ink dark:text-white">{selected && courseRate != null ? `${courseRate}%` : '—'}</p><p className="mt-0.5 text-[10px] font-semibold text-slate-400">{copy.allTime}</p></div>
+              <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/70"><p className="text-slate-400">{copy.started}</p><p className="mt-1 truncate font-black text-ink dark:text-white">{course.startDate ? new Date(course.startDate).toLocaleDateString() : '—'}</p></div>
+            </div>
+            <button type="button" onClick={() => onChoose(course.id, 'take')} className="mt-3 inline-flex min-h-9 items-center gap-2 text-sm font-black text-[#1a876e] transition group-hover:gap-3">{copy.open}<span aria-hidden="true">→</span></button>
+          </article>;
+        })}
+      </div>
     </div>
   </div>;
 }
