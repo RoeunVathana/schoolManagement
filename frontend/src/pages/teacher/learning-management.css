@@ -179,3 +179,112 @@
     display: none;
   }
 }
+
+.learning-record-table-submissions .table-desktop-view {
+  overscroll-behavior-inline: contain;
+  scrollbar-gutter: stable;
+}
+
+.learning-record-table-submissions .table-desktop-view table {
+  width: 100%;
+  min-width: 78rem;
+  table-layout: fixed;
+}
+
+.learning-record-table-submissions .table-desktop-view th,
+.learning-record-table-submissions .table-desktop-view td {
+  padding: .7rem .75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.learning-record-table-submissions .table-desktop-view th:nth-child(1),
+.learning-record-table-submissions .table-desktop-view td:nth-child(1) { width: 12%; }
+.learning-record-table-submissions .table-desktop-view th:nth-child(2),
+.learning-record-table-submissions .table-desktop-view td:nth-child(2) { width: 12%; }
+.learning-record-table-submissions .table-desktop-view th:nth-child(3),
+.learning-record-table-submissions .table-desktop-view td:nth-child(3) { width: 10%; }
+.learning-record-table-submissions .table-desktop-view th:nth-child(4),
+.learning-record-table-submissions .table-desktop-view td:nth-child(4) { width: 6%; }
+.learning-record-table-submissions .table-desktop-view th:nth-child(5),
+.learning-record-table-submissions .table-desktop-view td:nth-child(5) { width: 15%; }
+.learning-record-table-submissions .table-desktop-view th:nth-child(6),
+.learning-record-table-submissions .table-desktop-view td:nth-child(6) { width: 11%; }
+.learning-record-table-submissions .table-desktop-view th:nth-child(7),
+.learning-record-table-submissions .table-desktop-view td:nth-child(7) { width: 10%; }
+.learning-record-table-submissions .table-desktop-view th:nth-child(8),
+.learning-record-table-submissions .table-desktop-view td:nth-child(8) { width: 8%; }
+.learning-record-table-submissions .table-desktop-view th:nth-child(9),
+.learning-record-table-submissions .table-desktop-view td:nth-child(9) { width: 16%; }
+
+.learning-record-table-submissions .submission-file-column .submission-attachments {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: .35rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.learning-record-table-submissions .submission-file-column a {
+  width: 2.15rem;
+  height: 2.15rem;
+  flex: 0 0 2.15rem;
+  justify-content: center;
+  gap: 0;
+  padding: .125rem;
+}
+
+.learning-record-table-submissions .submission-file-column a img,
+.learning-record-table-submissions .submission-file-column a > span:first-child {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+
+.learning-record-table-submissions .submission-file-column a > span:last-child {
+  display: none;
+}
+
+.learning-record-table-submissions .table-desktop-view th:last-child,
+.learning-record-table-submissions .table-desktop-view td:last-child {
+  width: 16% !important;
+  min-width: 0 !important;
+}
+
+.learning-record-table-submissions .submission-actions-column > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+
+.learning-record-table-submissions .submission-actions-column button {
+  padding: .45rem .55rem;
+  white-space: nowrap;
+}
+
+.dark .learning-record-table-submissions .table-desktop-view thead th {
+  border-bottom-color: #304661;
+  background: #101d31;
+  color: #aebfd2;
+}
+
+.dark .learning-record-table-submissions .table-desktop-view tbody td {
+  border-bottom-color: #263b54;
+  color: #d4dfeb;
+}
+
+.dark .learning-record-table-submissions .table-desktop-view tbody tr:nth-child(even) {
+  background: #16243a;
+}
+
+.dark .learning-record-table-submissions .table-desktop-view tbody tr:hover {
+  background: #1b3345;
+}
+
+.dark .learning-record-table-submissions .submission-file-column a {
+  border-color: #344b65;
+  background: #1a2a40;
+  box-shadow: none;
+}

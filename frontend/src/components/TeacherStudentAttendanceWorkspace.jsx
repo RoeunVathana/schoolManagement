@@ -44,7 +44,7 @@ export default function TeacherStudentAttendanceWorkspace() {
     historyHint: 'ពិនិត្យវត្តមានតាមថ្ងៃ និងសិស្ស។', filterStudent: 'សិស្សទាំងអស់', filterStatus: 'ស្ថានភាពទាំងអស់',
     records: 'កំណត់ត្រា', noRecords: 'មិនមានកំណត់ត្រាវត្តមានទេ។', detail: 'ព័ត៌មានសិស្ស', selectPrompt: 'ជ្រើសរើសសិស្សពីតារាង ដើម្បីមើលព័ត៌មាន។',
     courseCode: 'លេខមុខវិជ្ជា', teacher: 'គ្រូបង្រៀន', schedule: 'កាលវិភាគ', started: 'ថ្ងៃចាប់ផ្តើម', allTime: 'សរុប', recorded: 'សិស្សបានកត់', noAttendanceToday: 'មិនទាន់បានកត់វត្តមានថ្ងៃនេះ', classGroup: 'ក្រុមថ្នាក់',
-    loading: 'កំពុងផ្ទុក...', loadError: 'មិនអាចផ្ទុកទិន្នន័យវត្តមានបានទេ។', saved: 'បានរក្សាទុកវត្តមានរួចរាល់។',
+    loading: 'កំពុងផ្ទុក...', loadError: 'មិនអាចផ្ទុកទិន្នន័យវត្តមានបានទេ។', noCourses: 'មិនទាន់មានថ្នាក់សម្រាប់គណនីនេះទេ។', noCoursesHint: 'សូមពិនិត្យការចុះឈ្មោះមុខវិជ្ជា ឬសាកល្បងផ្ទុកទិន្នន័យម្តងទៀត។', retry: 'ព្យាយាមម្តងទៀត', saved: 'បានរក្សាទុកវត្តមានរួចរាល់។',
   } : {
     overview: 'Overview', roster: 'Class roster', take: 'Take attendance', history: 'History',
     classes: 'Classes & courses', classesHint: 'Choose a course to manage its class roster and attendance.',
@@ -57,7 +57,7 @@ export default function TeacherStudentAttendanceWorkspace() {
     historyHint: 'Review attendance by date and student.', filterStudent: 'All students', filterStatus: 'All statuses',
     records: 'records', noRecords: 'No attendance records found.', detail: 'Student detail', selectPrompt: 'Select a student from the table to see their detail.',
     courseCode: 'Course code', teacher: 'Teacher', schedule: 'Schedule', started: 'Started', allTime: 'All time', recorded: 'students recorded', noAttendanceToday: 'No attendance taken today', classGroup: 'Class group',
-    loading: 'Loading...', loadError: 'Could not load attendance data.', saved: 'Attendance saved successfully.',
+    loading: 'Loading...', loadError: 'Could not load attendance data.', noCourses: 'No classes are assigned to this account yet.', noCoursesHint: 'Check your course assignments, or try loading the data again.', retry: 'Try again', saved: 'Attendance saved successfully.',
   };
 
   const [courses, setCourses] = useState([]);
@@ -224,10 +224,15 @@ export default function TeacherStudentAttendanceWorkspace() {
         {[['overview', copy.overview, '▦'], ['roster', copy.roster, '♙'], ['take', copy.take, '✓'], ['history', copy.history, '↗']].map(([key, label, icon]) => <button key={key} type="button" onClick={() => setView(key)} disabled={!courseId} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold transition ${view === key ? 'bg-[#10243f] text-white shadow-md' : 'text-slate-500 hover:bg-slate-100 hover:text-[#10243f] dark:text-slate-300 dark:hover:bg-slate-800'} disabled:cursor-not-allowed disabled:opacity-40`}><span aria-hidden="true">{icon}</span>{label}</button>)}
       </div>
 
-      {error && <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{error}</div>}
+      {error && courses.length > 0 && <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">{error}</div>}
       {notice && <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{notice}</div>}
 
-      {!courses.length ? <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white/60 p-10 text-center text-sm text-slate-500">{copy.loadError}</div> : loadingClass ? <div className="mt-6 rounded-2xl border border-slate-200 bg-white/70 p-10"><Loading /></div> : <>
+      {!courses.length ? <div className="mt-5 flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white/55 px-5 py-8 text-center dark:border-slate-700 dark:bg-slate-900/35">
+        <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${error ? 'bg-rose-100 text-rose-600 dark:bg-rose-950/50 dark:text-rose-300' : 'bg-[#e6f7f1] text-[#16836d] dark:bg-emerald-950/50 dark:text-[#8de4ca]'}`} aria-hidden="true">{error ? '!' : '▦'}</span>
+        <h3 className="mt-3 text-base font-black text-ink dark:text-white">{error ? copy.loadError : copy.noCourses}</h3>
+        <p className="mt-1 max-w-md text-sm leading-6 text-slate-500 dark:text-slate-400">{error || copy.noCoursesHint}</p>
+        {error && <button type="button" onClick={loadCourses} className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl bg-[#10243f] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#1b3b5d] dark:bg-[#229ed9] dark:hover:bg-[#168dcc]">{copy.retry}</button>}
+      </div> : loadingClass ? <div className="mt-5 rounded-2xl border border-slate-200 bg-white/55 p-5 dark:border-slate-700 dark:bg-slate-900/35"><Loading /></div> : <>
         {view === 'overview' && <Overview courses={courses} selectedCourse={selectedCourse} students={students} summary={overviewSummary} courseRate={courseRate} copy={copy} onChoose={chooseCourse} />}
         {view === 'roster' && <Roster students={filteredStudents} search={search} setSearch={setSearch} history={history} copy={copy} onChooseStudent={setSelectedStudent} selectedStudent={selectedStudent} />}
         {view === 'take' && <DailyAttendance rows={filteredStudents} date={date} setDate={changeDate} summary={summary} copy={copy} onStatus={setStudentStatus} onNote={(id, value) => setNotesByStudent((current) => ({ ...current, [id]: value }))} markAllPresent={markAllPresent} save={saveAttendance} saving={saving} />}

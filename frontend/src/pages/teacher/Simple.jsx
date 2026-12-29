@@ -1200,7 +1200,7 @@ export default function Simple({ adminMode = false, sectionOverride = '' }) {
           <Table
             columns={columns}
             rows={visibleRows}
-            showDetails={!isAdmin}
+            showDetails={!isAdmin && section !== "submissions"}
             tableClassName={`learning-record-table ${isAdmin ? "learning-record-table-admin-" : "learning-record-table-"}${section}`}
             empty={
               editable.includes(section) && !hasAssignedCourse
