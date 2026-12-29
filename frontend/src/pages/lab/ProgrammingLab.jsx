@@ -554,7 +554,7 @@ export default function ProgrammingLab() {
         <button type="button" onClick={() => moveTechbar(1)} className="lab-tech-arrow" aria-label="Show more programming languages">›</button>
       </div>
 
-      <div className="lab-layout">
+      <div className={`lab-layout ${sidebarOpen ? "has-sidebar" : ""}`}>
         <aside id="lab-sidebar" className={`lab-sidebar ${sidebarOpen ? "is-open" : ""}`} aria-hidden={!sidebarOpen}>
             <div className="lab-sidebar-head"><div><span className="lab-sidebar-kicker">{isKhmer ? "មន្ទីរពិសោធន៍" : "PROGRAMMING LABS"}</span><h2>CodeCampus</h2></div><button type="button" onClick={() => setSidebarOpen(false)} aria-label="Close programming labs">×</button></div>
           <nav className="lab-mobile-nav" aria-label="CampusFlow navigation">
