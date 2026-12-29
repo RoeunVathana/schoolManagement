@@ -10323,3 +10323,120 @@ html::-webkit-scrollbar {
   .table-mobile-view { display: grid; gap: .75rem; }
   .table-mobile-value { word-break: normal; overflow-wrap: anywhere; }
 }
+
+/* Public community route polish: keep the new profile, friends, messages and
+   groups pages in one calm spacing system.  This is intentionally scoped to
+   the public route shell so dashboard screens keep their existing contract. */
+.public-community-route-page .public-community-route-main {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: calc(100svh - var(--public-navbar-height));
+  padding: calc(var(--public-navbar-height) + clamp(.7rem, 2vw, 1.5rem)) clamp(1rem, 4vw, 3.5rem) clamp(2.25rem, 5vw, 4.5rem);
+}
+
+.public-community-route-page .public-community-route-main::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 8%, rgb(141 228 202 / .1), transparent 23rem),
+    radial-gradient(circle at 90% 28%, rgb(34 158 217 / .1), transparent 27rem),
+    linear-gradient(180deg, transparent 0 65%, rgb(16 36 63 / .035));
+  content: '';
+}
+
+.dark .public-community-route-page .public-community-route-main::before {
+  background:
+    radial-gradient(circle at 12% 8%, rgb(141 228 202 / .1), transparent 23rem),
+    radial-gradient(circle at 90% 28%, rgb(34 158 217 / .13), transparent 27rem),
+    linear-gradient(180deg, transparent 0 65%, rgb(0 0 0 / .16));
+}
+
+.public-community-route-page .public-community-route-main > .community-page {
+  width: min(100%, 1240px);
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-inline: 0;
+}
+
+.public-community-route-page .community-page > .community-hero {
+  margin: 0;
+  border: 1px solid rgb(141 228 202 / .24);
+  border-radius: clamp(1.25rem, 2.4vw, 1.9rem);
+  box-shadow: 0 24px 64px rgb(16 36 63 / .1), inset 0 1px 0 rgb(255 255 255 / .12);
+}
+
+.dark .public-community-route-page .community-page > .community-hero {
+  border-color: rgb(141 228 202 / .2);
+  box-shadow: 0 28px 70px rgb(0 0 0 / .2), inset 0 1px 0 rgb(255 255 255 / .05);
+}
+
+.public-community-route-page .community-stat-grid,
+.public-community-route-page .community-stories-frame,
+.public-community-route-page .community-search-card,
+.public-community-route-page .community-content-grid,
+.public-community-route-page .community-groups-grid {
+  margin-top: clamp(.85rem, 2vw, 1.25rem);
+}
+
+.public-community-route-page .community-chat-shell,
+.public-community-route-page .community-profile-layout {
+  margin-top: clamp(.85rem, 2vw, 1.25rem);
+}
+
+.public-community-route-page .community-search-card,
+.public-community-route-page .community-chat-shell,
+.public-community-route-page .community-profile-shell,
+.public-community-route-page .community-group-card {
+  box-shadow: 0 18px 48px rgb(16 36 63 / .08), inset 0 1px 0 rgb(255 255 255 / .08);
+}
+
+.public-community-route-page .site-footer {
+  margin-top: 0;
+  border-top-color: var(--public-line);
+}
+
+@media (max-width: 720px) {
+  .public-community-route-page .public-community-route-main {
+    padding: calc(var(--public-navbar-height) + .55rem) clamp(.85rem, 4vw, 1.35rem) 2rem;
+  }
+
+  .public-community-route-page .community-page > .community-hero {
+    border-radius: 1.25rem;
+  }
+
+  .public-community-route-page .community-stat-grid,
+  .public-community-route-page .community-stories-frame,
+  .public-community-route-page .community-search-card,
+  .public-community-route-page .community-content-grid,
+  .public-community-route-page .community-groups-grid,
+  .public-community-route-page .community-chat-shell,
+  .public-community-route-page .community-profile-layout {
+    margin-top: .8rem;
+  }
+
+  .public-community-route-page .community-search-card,
+  .public-community-route-page .community-chat-shell,
+  .public-community-route-page .community-profile-shell,
+  .public-community-route-page .community-group-card {
+    box-shadow: 0 12px 32px rgb(16 36 63 / .08), inset 0 1px 0 rgb(255 255 255 / .08);
+  }
+
+  .public-community-access-card {
+    margin: .35rem auto 0;
+    border-radius: 1.35rem;
+    padding: clamp(1.25rem, 6vw, 1.8rem);
+  }
+}
+
+@media (max-width: 420px) {
+  .public-community-route-page .public-community-route-main {
+    padding-inline: .7rem;
+  }
+
+  .public-community-route-page .community-page > .community-hero {
+    border-radius: 1.1rem;
+  }
+}
