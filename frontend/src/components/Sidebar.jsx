@@ -9,21 +9,21 @@ const API_ORIGIN = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 const mediaUrl = (path) => path?.startsWith('http') ? path : `${API_ORIGIN}${path || ''}`;
 
 export const dashboardLinks = {
-  ADMIN: [['dashboard', '/admin/dashboard', 'dashboard'], ['profile', '/admin/profile', 'profile'], ['students', '/admin/students', 'students'], ['teachers', '/admin/teachers', 'teachers'], ['courses', '/admin/courses', 'courses'], ['templates', '/admin/templates', 'template'], ['businessManagement', '/admin/business', 'bakong'], ['courseMaterials', '/admin/materials', 'materials'], ['assignments', '/admin/assignments', 'assignments'], ['submissions', '/admin/submissions', 'submissions'], ['exams', '/admin/exams', 'exams'], ['certificates', '/admin/certificates', 'certificates'], ['users', '/admin/users', 'users'], ['contactMessages', '/admin/contact', 'contact'], ['groups', '/admin/community', 'groups'], ['telegramSettings', '/admin/telegram-settings', 'telegram'], ['mailSettings', '/admin/mail-settings', 'mail'], ['bakongSettings', '/admin/bakong-settings', 'bakong'], ['enrollments', '/admin/enrollments', 'enrollments'], ['schedules', '/admin/schedules', 'schedule'], ['attendance', '/admin/attendance', 'attendance'], ['teacherAttendanceManagement', '/admin/teacher-attendance', 'attendance'], ['announcements', '/admin/announcements', 'announcements']],
-  TEACHER: [['dashboard', '/teacher/dashboard', 'dashboard'], ['profile', '/teacher/profile', 'profile'], ['friends', '/friends', 'friends'], ['groups', '/groups', 'groups'], ['message', '/chat', 'chat'], ['myCourses', '/teacher/courses', 'courses'], ['templates', '/teacher/templates', 'template'], ['courseMaterials', '/teacher/materials', 'materials'], ['certificates', '/teacher/certificates', 'certificates'], ['schedule', '/teacher/schedule', 'schedule'], ['assignments', '/teacher/assignments', 'assignments'], ['submissions', '/teacher/submissions', 'submissions'], ['attendance', '/teacher/attendance', 'attendance'], ['teacherAttendanceRecords', '/teacher/attendance-records', 'attendance'], ['exams', '/teacher/exams', 'exams'], ['announcements', '/teacher/announcements', 'announcements']],
+  ADMIN: [['dashboard', '/admin/dashboard', 'dashboard'], ['profile', '/admin/profile', 'profile'], ['students', '/admin/students', 'students'], ['teachers', '/admin/teachers', 'teachers'], ['courses', '/admin/courses', 'courses'], ['templates', '/admin/templates', 'template'], ['businessManagement', '/admin/business', 'business'], ['courseMaterials', '/admin/materials', 'materials'], ['assignments', '/admin/assignments', 'assignments'], ['submissions', '/admin/submissions', 'submissions'], ['exams', '/admin/exams', 'exams'], ['certificates', '/admin/certificates', 'certificates'], ['users', '/admin/users', 'users'], ['contactMessages', '/admin/contact', 'contact'], ['groups', '/admin/community', 'groups'], ['telegramSettings', '/admin/telegram-settings', 'telegram'], ['mailSettings', '/admin/mail-settings', 'mail'], ['bakongSettings', '/admin/bakong-settings', 'bakong'], ['enrollments', '/admin/enrollments', 'enrollments'], ['schedules', '/admin/schedules', 'schedule'], ['attendance', '/admin/attendance', 'attendance'], ['teacherAttendanceManagement', '/admin/teacher-attendance', 'teacherAttendance'], ['announcements', '/admin/announcements', 'announcements']],
+  TEACHER: [['dashboard', '/teacher/dashboard', 'dashboard'], ['profile', '/teacher/profile', 'profile'], ['friends', '/friends', 'friends'], ['groups', '/groups', 'groups'], ['message', '/chat', 'chat'], ['myCourses', '/teacher/courses', 'courses'], ['templates', '/teacher/templates', 'template'], ['courseMaterials', '/teacher/materials', 'materials'], ['certificates', '/teacher/certificates', 'certificates'], ['schedule', '/teacher/schedule', 'schedule'], ['assignments', '/teacher/assignments', 'assignments'], ['submissions', '/teacher/submissions', 'submissions'], ['attendance', '/teacher/attendance', 'attendance'], ['teacherAttendanceRecords', '/teacher/attendance-records', 'teacherAttendance'], ['exams', '/teacher/exams', 'exams'], ['announcements', '/teacher/announcements', 'announcements']],
   STUDENT: [['dashboard', '/student/dashboard', 'dashboard'], ['profile', '/student/profile', 'profile'], ['friends', '/friends', 'friends'], ['groups', '/groups', 'groups'], ['message', '/chat', 'chat'], ['myCourses', '/student/courses', 'courses'], ['templates', '/student/templates', 'template'], ['schedule', '/student/schedule', 'schedule'], ['homework', '/student/homework', 'homework'], ['grades', '/student/grades', 'grades'], ['attendance', '/student/attendance', 'attendance'], ['examResults', '/student/exams', 'exams'], ['certificates', '/student/certificates', 'certificates'], ['announcements', '/student/announcements', 'announcements']],
   CUSTOMER: [['dashboard', '/student/dashboard', 'dashboard'], ['profile', '/student/profile', 'profile'], ['friends', '/friends', 'friends'], ['groups', '/groups', 'groups'], ['message', '/chat', 'chat'], ['myCourses', '/student/courses', 'courses'], ['templates', '/student/templates', 'template'], ['schedule', '/student/schedule', 'schedule'], ['homework', '/student/homework', 'homework'], ['grades', '/student/grades', 'grades'], ['attendance', '/student/attendance', 'attendance'], ['examResults', '/student/exams', 'exams'], ['certificates', '/student/certificates', 'certificates'], ['announcements', '/student/announcements', 'announcements']],
 };
 
-dashboardLinks.ADMIN.splice(5, 0, ['curriculum', '/admin/curriculum', 'courses']);
+dashboardLinks.ADMIN.splice(5, 0, ['curriculum', '/admin/curriculum', 'curriculum']);
 dashboardLinks.ADMIN.splice(6, 0, ['videoLessons', '/admin/video-lessons', 'materials']);
-dashboardLinks.ADMIN.splice(5, 0, ['learningPaths', '/admin/learning-paths', 'courses']);
+dashboardLinks.ADMIN.splice(5, 0, ['learningPaths', '/admin/learning-paths', 'learningPath']);
 dashboardLinks.STUDENT.splice(6, 0, ['learningPaths', '/student/learning-paths', 'courses']);
 dashboardLinks.CUSTOMER.splice(6, 0, ['learningPaths', '/student/learning-paths', 'courses']);
 dashboardLinks.STUDENT.splice(7, 0, ['achievements', '/student/achievements', 'exams']);
 dashboardLinks.CUSTOMER.splice(7, 0, ['achievements', '/student/achievements', 'exams']);
 dashboardLinks.TEACHER.splice(7, 0, ['teacherEarnings', '/teacher/earnings', 'bakong']);
-for (const role of ['ADMIN', 'TEACHER', 'STUDENT', 'CUSTOMER']) dashboardLinks[role].push(['privacy', '/privacy', 'users']);
+for (const role of ['ADMIN', 'TEACHER', 'STUDENT', 'CUSTOMER']) dashboardLinks[role].push(['privacy', '/privacy', 'privacy']);
 
 const iconPaths = {
   dashboard: ['M4 4h6v6H4z', 'M14 4h6v6h-6z', 'M4 14h6v6H4z', 'M14 14h6v6h-6z'],
@@ -31,12 +31,17 @@ const iconPaths = {
   students: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M22 21v-2a4 4 0 0 0-3-3.87', 'M16 3.13a4 4 0 0 1 0 7.75'],
   teachers: ['M3 5.5 12 2l9 3.5-9 3.5L3 5.5Z', 'M6 8v5c0 2 2.7 4 6 4s6-2 6-4V8', 'M3 6v6'],
   courses: ['M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z', 'M4 5.5V21', 'M8 7h8', 'M8 11h7'],
+  business: ['M4 19V5', 'M4 19h16', 'm7 15 3-4 3 2 5-7', 'M15 6h3v3'],
+  curriculum: ['M4 4h16v16H4z', 'M8 8h2v2H8z', 'M14 9h3', 'M8 14h2v2H8z', 'M14 15h3'],
+  learningPath: ['M6 4v5h6v6h6v5', 'M6 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z', 'M12 7.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z', 'M18 13.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z'],
+  teacherAttendance: ['M4 5h16v16H4z', 'M8 3v4', 'M16 3v4', 'm8 13 2 2 5-5'],
   users: ['M12 3 20 6v5c0 5-3.4 8.1-8 10-4.6-1.9-8-5-8-10V6l8-3Z', 'm9 12 2 2 4-4'],
+  privacy: ['M5 10h14v11H5z', 'M8 10V7a4 4 0 0 1 8 0v3', 'M12 14v3'],
   enrollments: ['M6 3h12v18H6z', 'M9 7h6', 'M9 11h6', 'M9 15h4'],
   schedule: ['M4 5h16v15H4z', 'M8 3v4', 'M16 3v4', 'M4 9h16'],
   attendance: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z', 'm8 12 2.5 2.5L16 9'],
   announcements: ['M3 11v2h4l5 4V7l-5 4H3Z', 'M16 9a4 4 0 0 1 0 6', 'M19 6a8 8 0 0 1 0 12'],
-  assignments: ['M6 3h9l3 3v15H6z', 'M9 12h6', 'M9 16h4', 'M14 3v4h4'],
+  assignments: ['M6 3h12v18H6z', 'm9 10 1.5 1.5L14 8', 'M9 15h6'],
   materials: ['M6 3h9l3 3v15H6z', 'M9 12h6', 'M9 16h4', 'M14 3v4h4'],
   certificates: ['M6 3h12v18H6z', 'M9 7h6', 'M9 11h6', 'M9 15h3', 'm14 15 1.5 1.5L18 14'],
   submissions: ['M12 16V4', 'm7 9 5-5 5 5', 'M5 20h14'],
@@ -67,6 +72,7 @@ export default function Sidebar({ open, onClose }) {
   const profilePath = user?.role === 'STUDENT' || user?.role === 'CUSTOMER' ? '/student/profile' : user?.role ? `/${user.role.toLowerCase()}/profile` : '/login';
   const communityProfilePath = user?.id ? `/profile/${user.id}` : profilePath;
   const initials = user?.fullName?.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'U';
+  const visibleLinks = (dashboardLinks[user?.role] || []).filter(([, path], index, links) => links.findIndex(([, candidatePath]) => candidatePath === path) === index);
 
   return <aside id="dashboard-navigation" className={`${open ? 'translate-x-0' : '-translate-x-full'} sidebar-shell fixed inset-y-0 left-0 z-40 flex h-screen w-[min(20rem,88vw)] transform flex-col overflow-hidden px-4 py-5 text-white shadow-2xl transition-transform xl:w-72 xl:px-5 xl:py-6 xl:translate-x-0`}>
     <div className="mb-8 flex shrink-0 items-center justify-between">
@@ -88,7 +94,7 @@ export default function Sidebar({ open, onClose }) {
 
     <div className="mb-3 shrink-0 px-3 text-[10px] font-bold uppercase tracking-[.22em] text-slate-500">{workspaceLabel}</div>
     <nav className="sidebar-scrollbar min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
-      {dashboardLinks[user?.role]?.map(([label, path, icon]) => <NavLink key={path} onClick={onClose} to={label === 'profile' && (user?.role === 'STUDENT' || user?.role === 'CUSTOMER') ? profilePath : path} className={({ isActive }) => `sidebar-link group relative flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition-all duration-200 ${isActive ? 'sidebar-link-active' : ''}`}><NavIcon name={icon} /><span>{label === 'groups' ? communityText.groups : label === 'contactMessages' ? (language === 'km' ? 'សារទំនាក់ទំនង' : 'Contact messages') : label === 'templates' ? (language === 'km' ? 'គំរូ UI' : 'Templates') : t(label)}</span></NavLink>)}
+      {visibleLinks.map(([label, path, icon]) => <NavLink key={path} onClick={onClose} to={label === 'profile' && (user?.role === 'STUDENT' || user?.role === 'CUSTOMER') ? profilePath : path} className={({ isActive }) => `sidebar-link group relative flex items-center gap-3 rounded-xl px-4 py-3 text-sm transition-all duration-200 ${isActive ? 'sidebar-link-active' : ''}`}><NavIcon name={icon} /><span>{label === 'groups' ? communityText.groups : label === 'contactMessages' ? (language === 'km' ? 'សារទំនាក់ទំនង' : 'Contact messages') : label === 'templates' ? (language === 'km' ? 'គំរូ UI' : 'Templates') : t(label)}</span></NavLink>)}
     </nav>
 
     <div className="sidebar-note mt-5 shrink-0 rounded-2xl p-4 text-xs leading-5 text-slate-300"><span className="mb-2 block h-1 w-8 rounded-full bg-coral" />{t('sidebarNote')}</div>

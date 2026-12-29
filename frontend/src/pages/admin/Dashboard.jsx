@@ -6,6 +6,7 @@ import StatCard from '../../components/StatCard';
 import AnimatedNumber from '../../components/AnimatedNumber';
 import Loading from '../../components/Loading';
 import { useLanguage } from '../../context/LanguageContext';
+import './dashboard-responsive.css';
 
 const colors = ['#6ed2ae', '#7c8cf8', '#f6c453', '#f47b67'];
 
@@ -64,7 +65,12 @@ export default function Dashboard() {
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{t('adminDashboardTitle')}</h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">{t('adminDashboardDescription')}</p>
         </div>
-        <div className="dashboard-hero-actions grid grid-cols-2 gap-3 sm:flex"><Link to="/admin/students" className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-center text-xs font-bold text-white transition hover:-translate-y-0.5 hover:bg-white/15">{t('manageStudents')}</Link><Link to="/admin/courses" className="rounded-2xl bg-[#8de4ca] px-4 py-3 text-center text-xs font-extrabold text-[#10243f] transition hover:-translate-y-0.5 hover:bg-[#a5f1dc]">{t('manageCourses')}</Link><Link to="/admin/attendance" className="rounded-2xl border border-[#8de4ca]/50 bg-[#1b3b5d] px-4 py-3 text-center text-xs font-extrabold text-[#a5f1dc] transition hover:-translate-y-0.5 hover:bg-[#244b70]">{t('attendance')}</Link><Link to="/admin/video-lessons" className="rounded-2xl border border-[#229ed9]/60 bg-[#1c4e6b] px-4 py-3 text-center text-xs font-extrabold text-white transition hover:-translate-y-0.5 hover:bg-[#236878]">{t('videoLessons')}</Link></div>
+        <div className="dashboard-hero-actions grid w-full grid-cols-2 gap-3 sm:w-auto sm:min-w-[19rem] xl:grid-cols-4 xl:min-w-0">
+          <Link to="/admin/students" className="dashboard-hero-action rounded-2xl border border-white/15 bg-white/10 px-3 py-3 text-center text-sm font-bold text-white transition hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8de4ca]">{t('manageStudents')}</Link>
+          <Link to="/admin/courses" className="dashboard-hero-action rounded-2xl bg-[#8de4ca] px-3 py-3 text-center text-sm font-extrabold text-[#10243f] transition hover:-translate-y-0.5 hover:bg-[#a5f1dc] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{t('manageCourses')}</Link>
+          <Link to="/admin/attendance" className="dashboard-hero-action rounded-2xl border border-[#8de4ca]/50 bg-[#1b3b5d] px-3 py-3 text-center text-sm font-extrabold text-[#a5f1dc] transition hover:-translate-y-0.5 hover:border-[#8de4ca]/80 hover:bg-[#244b70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8de4ca]">{t('attendance')}</Link>
+          <Link to="/admin/video-lessons" className="dashboard-hero-action rounded-2xl border border-[#229ed9]/60 bg-[#1c4e6b] px-3 py-3 text-center text-sm font-extrabold text-white transition hover:-translate-y-0.5 hover:border-[#52c6f2]/80 hover:bg-[#236878] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#52c6f2]">{t('videoLessons')}</Link>
+        </div>
       </div>
     </section>
 
