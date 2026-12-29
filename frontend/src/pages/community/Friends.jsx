@@ -82,7 +82,7 @@ export default function Friends() {
       const failed = results.filter((result) => result.status === 'rejected').length;
       await load({ preserveError: failed > 0, silent: true });
       if (failed) setError(`${failed} ${failed === 1 ? text.requestFailed : text.requestsFailed}`);
-      else notifyToast('Friend requests accepted successfully.', 'success', 'update');
+      else notifyToast(text.requestsAccepted, 'success', 'update');
     } catch (requestError) {
       setError(requestError.response?.data?.message || text.actionFailed);
       await load({ preserveError: true, silent: true });
@@ -92,7 +92,7 @@ export default function Friends() {
   };
 
   const person = (value) => value.user || value;
-  const roleLabel = (role) => role === 'TEACHER' ? 'Teacher' : role === 'CUSTOMER' ? 'Customer' : 'Student';
+  const roleLabel = (role) => role === 'TEACHER' ? text.teacher : role === 'CUSTOMER' ? text.customer || text.student : text.student;
 
   const renderPersonCard = (value, status, requestId) => {
     const target = person(value);
@@ -101,7 +101,7 @@ export default function Friends() {
         <UserAvatar person={target} size="md" />
         <div className="community-person-copy">
           <p className="community-person-name">{target.fullName}</p>
-          <p className={`community-person-role ${target.isOnline ? 'is-online' : 'is-offline'}`}><span className="community-presence-dot" aria-hidden="true" />{roleLabel(target.role)} · {target.isOnline ? 'Online' : 'Offline'}</p>
+          <p className={`community-person-role ${target.isOnline ? 'is-online' : 'is-offline'}`}><span className="community-presence-dot" aria-hidden="true" />{roleLabel(target.role)} · {target.isOnline ? text.online : text.offline}</p>
         </div>
       </Link>
       <FriendRequestButton
@@ -113,7 +113,7 @@ export default function Friends() {
             const responseMessage = requestError.response?.data?.message;
             const message = Array.isArray(responseMessage) ? responseMessage.join(', ') : responseMessage || requestError.message || text.actionFailed;
             setError(message.toLowerCase().includes('no longer pending')
-              ? 'This friend request was already handled. The friend list has been refreshed.'
+              ? text.requestAlreadyHandled
               : message);
             await load({ preserveError: true, silent: true });
             return;
@@ -201,7 +201,7 @@ export default function Friends() {
           <p className="community-eyebrow">{text.yourCircle}</p>
           <h2>{text.learnTogether}</h2>
           <p>{text.circleDescription}</p>
-          <Link to="/community/chat" className="community-text-link">Go to conversations <span aria-hidden="true">→</span></Link>
+          <Link to="/community/chat" className="community-text-link">{text.goToConversations} <span aria-hidden="true">→</span></Link>
         </section>
         <section className="community-side-card">
           <div className="community-side-card-heading"><div><p className="community-eyebrow">{text.quickLinks}</p><h2>{text.keepExploring}</h2></div><span className="community-side-dot" /></div>

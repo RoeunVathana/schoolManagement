@@ -171,7 +171,7 @@ export default function PublicProfile() {
     event.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) { setNotice(text.onlyImages); return; }
-    if (isImageTooLarge(file)) { setNotice('Profile image must be 5 MB or smaller.'); return; }
+    if (isImageTooLarge(file)) { setNotice(text.profileImageLimit); return; }
     setNotice('');
     setProfileCropFile(file);
   };
@@ -195,9 +195,9 @@ export default function PublicProfile() {
       setProfileProgress(100);
       updateUser(updated);
       setProfile((current) => current ? { ...current, user: { ...current.user, ...updated, profile: updated.profile || current.user.profile } } : current);
-      setNotice('Profile photo updated.');
+      setNotice(text.profilePhotoUpdated);
     } catch (requestError) {
-      setNotice(requestError.response?.data?.message || 'Could not upload the profile photo.');
+      setNotice(requestError.response?.data?.message || text.profilePhotoUploadFailed);
     } finally {
       setProfileBusy(false);
       setProfileProgress(0);
@@ -237,9 +237,9 @@ export default function PublicProfile() {
   const tabs = [['Posts', text.posts], ['About', text.about], ['Friends', text.friends], ['Photos', text.noPhotos]];
 
   return <div className="community-page community-profile-page">
-    {profileCropFile && <ImageCropper file={profileCropFile} aspectRatio={1} outputWidth={800} outputHeight={800} areaClassName="max-w-[520px]" labels={{ title: 'Crop profile photo', description: 'Adjust your profile photo before uploading.', originalSize: text.originalSize, cropSize: text.cropSize, fileSize: text.fileSize, zoom: text.zoom, cancel: text.cancel, useImage: text.useCroppedImage, processing: text.preparingImage }} onCancel={() => setProfileCropFile(null)} onComplete={uploadProfileImage} />}
+    {profileCropFile && <ImageCropper file={profileCropFile} aspectRatio={1} outputWidth={800} outputHeight={800} areaClassName="max-w-[520px]" labels={{ title: text.cropProfileTitle, description: text.cropProfileDescription, originalSize: text.originalSize, cropSize: text.cropSize, fileSize: text.fileSize, zoom: text.zoom, cancel: text.cancel, useImage: text.useCroppedImage, processing: text.preparingImage }} onCancel={() => setProfileCropFile(null)} onComplete={uploadProfileImage} />}
     {coverCropFile && <ImageCropper file={coverCropFile} aspectRatio={3.2} outputWidth={1600} outputHeight={500} areaClassName="max-w-[560px]" labels={{ title: text.cropCoverTitle, description: text.cropCoverDescription, originalSize: text.originalSize, cropSize: text.cropSize, fileSize: text.fileSize, zoom: text.zoom, cancel: text.cancel, useImage: text.useCroppedImage, processing: text.preparingImage }} onCancel={() => setCoverCropFile(null)} onComplete={uploadCover} />}
-    {(profileBusy || coverBusy) && <UploadProgressPanel progress={coverBusy ? coverProgress : profileProgress} label={`${text.uploading || 'Loading...'} ${coverBusy ? coverProgress : profileProgress}%`} detail={coverBusy ? (text.editCover || 'Saving cover image...') : (text.profile || 'Saving profile image...')} stage={text.uploading || 'Uploading...'} className="mx-auto mb-4 max-w-5xl" />}
+    {(profileBusy || coverBusy) && <UploadProgressPanel progress={coverBusy ? coverProgress : profileProgress} label={`${text.uploading} ${coverBusy ? coverProgress : profileProgress}%`} detail={coverBusy ? text.savingCoverImage : text.savingProfileImage} stage={text.uploading} className="mx-auto mb-4 max-w-5xl" />}
     <section className="community-profile-shell">
       <div className="community-profile-cover" style={profileDetails.coverImage ? { backgroundImage: `url(${mediaUrl(profileDetails.coverImage)})` } : undefined}>
         <div className="community-profile-cover-shade" />
@@ -249,7 +249,7 @@ export default function PublicProfile() {
 
       <div className="community-profile-identity">
         <div className="community-profile-heading">
-          <div className="community-profile-avatar-wrap">{profileStoryGroup ? <button type="button" className="community-profile-story-trigger" onClick={() => setActiveStoryGroup(profileStoryGroup)} aria-label={`View ${displayName}'s story`} title="View story"><span className="community-profile-story-ring"><UserAvatar person={profile.user} size="profile" className="community-profile-avatar" /></span></button> : <UserAvatar person={profile.user} size="profile" className="community-profile-avatar" />}{isSelf && <><input id="community-profile-upload" ref={profileInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={selectProfileImage} className="sr-only" disabled={profileBusy} /><label htmlFor="community-profile-upload" aria-disabled={profileBusy} onClick={(event) => { if (profileBusy) event.preventDefault(); }} className={`community-profile-avatar-edit ${profileBusy ? 'is-uploading' : ''}`} aria-label="Upload profile photo" title="Upload profile photo">{profileBusy ? '…' : '✎'}</label></>}</div>
+          <div className="community-profile-avatar-wrap">{profileStoryGroup ? <button type="button" className="community-profile-story-trigger" onClick={() => setActiveStoryGroup(profileStoryGroup)} aria-label={`${text.viewStory}: ${displayName}`} title={text.viewStory}><span className="community-profile-story-ring"><UserAvatar person={profile.user} size="profile" className="community-profile-avatar" /></span></button> : <UserAvatar person={profile.user} size="profile" className="community-profile-avatar" />}{isSelf && <><input id="community-profile-upload" ref={profileInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={selectProfileImage} className="sr-only" disabled={profileBusy} /><label htmlFor="community-profile-upload" aria-disabled={profileBusy} onClick={(event) => { if (profileBusy) event.preventDefault(); }} className={`community-profile-avatar-edit ${profileBusy ? 'is-uploading' : ''}`} aria-label={text.uploadProfilePhoto} title={text.uploadProfilePhoto}>{profileBusy ? '…' : '✎'}</label></>}</div>
           <div className="community-profile-name-block"><p className="community-eyebrow">{role || text.communityMember}</p><h1>{displayName}</h1><p className="community-profile-subtitle">{profile.friendCount} {text.friends} <span>·</span> {profileDetails.location || text.community}</p><p className="community-profile-bio">{profileDetails.bio || text.memberBio}</p></div>
         </div>
         <div className="community-profile-actions">{isSelf ? <><Link to={roleHome(role)} className="community-button community-button-primary">{text.dashboard}</Link><FriendRequestButton userId={id} status="SELF" ownProfilePath={`/${role.toLowerCase()}/profile`} /></> : <FriendRequestButton userId={id} status={profile.friendshipStatus} requestId={profile.friendRequestId} ownProfilePath={`/${role.toLowerCase()}/profile`} onChange={handleRelationship} onMessage={() => profile.friendshipStatus === 'FRIENDS' ? navigate('/community/chat', { state: { userId: id } }) : setNotice(text.acceptBeforeChat)} />}</div>
@@ -422,7 +422,7 @@ function SharePostDialog({ text, friends, loading, sending, onClose, onShare }) 
     <section className="community-modal community-share-modal" role="dialog" aria-modal="true" aria-labelledby="share-post-title">
       <div className="community-modal-heading"><div><p className="community-eyebrow">{text.share}</p><h2 id="share-post-title">{text.sharePost}</h2></div><button type="button" className="community-modal-close" onClick={onClose} disabled={sending} aria-label={text.close}>{text.close}</button></div>
       <p className="community-share-description">{text.sharePostDescription}</p>
-      {loading ? <div className="community-share-loading" aria-live="polite"><span /><span /><span /></div> : friends.length ? <div className="community-share-friends">{friends.map((friend) => <button type="button" key={friend.id} className="community-share-friend" onClick={() => onShare(friend)} disabled={sending}><UserAvatar person={friend} size="md" /><span><strong>{friend.fullName}</strong><small>{friend.role}</small></span><span>{sending ? text.sending : text.send} <span aria-hidden="true">→</span></span></button>)}</div> : <div className="community-share-empty"><p>{text.noFriendsToShare}</p></div>}
+      {loading ? <div className="community-share-loading" aria-live="polite"><span /><span /><span /></div> : friends.length ? <div className="community-share-friends">{friends.map((friend) => <button type="button" key={friend.id} className="community-share-friend" onClick={() => onShare(friend)} disabled={sending}><UserAvatar person={friend} size="md" /><span><strong>{friend.fullName}</strong><small>{friend.role === 'TEACHER' ? text.teacher : friend.role === 'CUSTOMER' ? text.customer : text.student}</small></span><span>{sending ? text.sending : text.send} <span aria-hidden="true">→</span></span></button>)}</div> : <div className="community-share-empty"><p>{text.noFriendsToShare}</p></div>}
     </section>
   </div>;
 }
@@ -436,7 +436,8 @@ function About({ profile, details, isSelf, editing, form, busy, onEdit, onChange
 }
 
 function PersonCard({ person }) {
-  return <Link to={`/community/profile/${person.id}`} className="community-profile-person-card"><UserAvatar person={person} size="md" /><div><p>{person.fullName}</p><span>{person.role}</span></div><span aria-hidden="true">→</span></Link>;
+  const text = useCommunityText();
+  return <Link to={`/community/profile/${person.id}`} className="community-profile-person-card"><UserAvatar person={person} size="md" /><div><p>{person.fullName}</p><span>{person.role === 'TEACHER' ? text.teacher : person.role === 'CUSTOMER' ? text.customer : text.student}</span></div><span aria-hidden="true">→</span></Link>;
 }
 
 function EmptyState({ title, description }) {

@@ -35,7 +35,7 @@ export default function FriendRequestButton({ userId, status = 'NONE', requestId
     const responseMessage = error?.response?.data?.message;
     const message = Array.isArray(responseMessage)
       ? responseMessage.join(', ')
-      : responseMessage || error?.message || 'The friend action could not be completed.';
+      : responseMessage || error?.message || text.friendActionFailed;
     notifyToast(message, 'error', 'update');
     onChange?.(currentStatus, currentRequestId, error);
   };
@@ -44,28 +44,28 @@ export default function FriendRequestButton({ userId, status = 'NONE', requestId
     try {
       const result = await act(() => api.post('/api/friends/request', { receiverId: userId }));
       update('REQUEST_SENT', result?.id || null);
-      notifyToast('Friend request sent successfully.', 'success', 'create');
+      notifyToast(text.friendRequestSent, 'success', 'create');
     } catch (error) { reportError(error); }
   };
 
   const cancel = async () => {
     if (!currentRequestId) return;
-    try { await act(() => api.delete(`/api/friends/request/${currentRequestId}`)); update('NONE'); notifyToast('Friend request cancelled successfully.', 'success', 'delete'); } catch (error) { reportError(error); }
+    try { await act(() => api.delete(`/api/friends/request/${currentRequestId}`)); update('NONE'); notifyToast(text.friendRequestCancelled, 'success', 'delete'); } catch (error) { reportError(error); }
   };
 
   const accept = async () => {
     if (!currentRequestId) return;
-    try { await act(() => api.patch(`/api/friends/request/${currentRequestId}/accept`)); update('FRIENDS'); notifyToast('Friend request accepted successfully.', 'success', 'update'); } catch (error) { reportError(error); }
+    try { await act(() => api.patch(`/api/friends/request/${currentRequestId}/accept`)); update('FRIENDS'); notifyToast(text.friendRequestAccepted, 'success', 'update'); } catch (error) { reportError(error); }
   };
 
   const decline = async () => {
     if (!currentRequestId) return;
-    try { await act(() => api.patch(`/api/friends/request/${currentRequestId}/reject`)); update('NONE'); notifyToast('Friend request declined.', 'success', 'update'); } catch (error) { reportError(error); }
+    try { await act(() => api.patch(`/api/friends/request/${currentRequestId}/reject`)); update('NONE'); notifyToast(text.friendRequestDeclined, 'success', 'update'); } catch (error) { reportError(error); }
   };
 
   const unfriend = async () => {
     setMenuOpen(false);
-    try { await act(() => api.delete(`/api/friends/${userId}`)); update('NONE'); notifyToast('Friend removed successfully.', 'success', 'delete'); } catch (error) { reportError(error); }
+    try { await act(() => api.delete(`/api/friends/${userId}`)); update('NONE'); notifyToast(text.friendRemoved, 'success', 'delete'); } catch (error) { reportError(error); }
   };
 
   if (currentStatus === 'SELF') return <Link to={ownProfilePath || `/community/profile/${userId}`} className={`${buttonBase} bg-navy text-white shadow-lg shadow-navy/15 hover:-translate-y-0.5 hover:bg-[#1b3b5d]`}>{text.editProfile}</Link>;
