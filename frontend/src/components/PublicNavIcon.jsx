@@ -1,6 +1,9 @@
 const iconPaths = {
   academy: <><path d="M3 9.5 12 4l9 5.5-9 5.5L3 9.5Z" /><path d="M6 12.2V17c2.7 2 9.3 2 12 0v-4.8M21 10v5" /></>,
   community: <><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3.5 19c.5-3 2.4-4.5 5.5-4.5s5 1.5 5.5 4.5M14 15c2.8-.3 5 .9 5.8 3.5" /></>,
+  profile: <><circle cx="12" cy="8" r="3.2" /><path d="M5 20c.7-3.5 3-5.2 7-5.2s6.3 1.7 7 5.2" /></>,
+  chat: <><path d="M5 5.5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 3v-3H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z" /><path d="M7 10h10M7 13h6" /></>,
+  groups: <><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3.5 19c.5-3 2.4-4.5 5.5-4.5s5 1.5 5.5 4.5M14 15c2.8-.3 5 .9 5.8 3.5" /></>,
   about: <><circle cx="12" cy="12" r="9" /><path d="M12 10.5v5M12 7.5h.01" /></>,
   faq: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.6 2.6 0 1 1 4.7 1.5c-.8 1-2.2 1.3-2.2 3M12 16.8h.01" /></>,
   contact: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4.5 7 7.5 5 7.5-5" /></>,
