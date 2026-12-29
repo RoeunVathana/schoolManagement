@@ -11,8 +11,8 @@ import { useLanguage } from '../context/LanguageContext';
 import { roleHome } from '../utils/roles';
 
 const copy = {
-  en: { courses: 'Browse courses', lab: 'Lab', library: 'Library', community: 'Community', about: 'About', faq: 'FAQ', contact: 'Contact', login: 'Login', dashboard: 'Dashboard', signOut: 'Sign out', academy: 'Academy' },
-  km: { courses: 'មើលវគ្គសិក្សា', lab: 'មន្ទីរពិសោធន៍កូដ', library: 'បណ្ណាល័យភាសា', community: 'សហគមន៍', about: 'អំពីយើង', faq: 'សំណួរ', contact: 'ទំនាក់ទំនង', login: 'ចូលគណនី', dashboard: 'ផ្ទាំងគ្រប់គ្រង', signOut: 'ចាកចេញ', academy: 'សាលា CampusFlow' },
+  en: { courses: 'Browse courses', lab: 'Lab', library: 'Library', community: 'Community', about: 'About', faq: 'FAQ', contact: 'Contact', login: 'Login', dashboard: 'Dashboard', signOut: 'Sign out', academy: 'Academy', back: 'Back to community' },
+  km: { courses: 'មើលវគ្គសិក្សា', lab: 'មន្ទីរពិសោធន៍កូដ', library: 'បណ្ណាល័យភាសា', community: 'សហគមន៍', about: 'អំពីយើង', faq: 'សំណួរ', contact: 'ទំនាក់ទំនង', login: 'ចូលគណនី', dashboard: 'ផ្ទាំងគ្រប់គ្រង', signOut: 'ចាកចេញ', academy: 'សាលា CampusFlow', back: 'ត្រឡប់ទៅសហគមន៍' },
 };
 
 const navItems = [
@@ -52,7 +52,7 @@ export default function PublicCommunityLayout() {
       <div className="public-community-nav-actions"><CommunityLanguageSwitch /><ThemeSwitch /><button type="button" className={`public-community-nav-menu-button ${mobileMenuOpen ? 'is-open' : ''}`} aria-expanded={mobileMenuOpen} aria-controls="public-community-route-mobile-menu" aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMobileMenuOpen((open) => !open)}><span aria-hidden="true">{mobileMenuOpen ? '×' : '☰'}</span></button>{!authLoading && (user ? <><Link to={dashboardPath} className="public-community-nav-button">{text.dashboard}</Link><button type="button" onClick={handleLogout} className="public-community-nav-logout">{text.signOut}</button></> : <><Link to="/login/student" className="public-community-nav-login">{text.login}</Link><Link to="/login/student" state={{ from: location.pathname }} className="public-community-nav-button">{text.dashboard}</Link></>)}</div>
       <div id="public-community-route-mobile-menu" aria-hidden={!mobileMenuOpen} className={`public-community-mobile-menu ${mobileMenuOpen ? 'is-open' : 'is-closed'}`}>{renderNav(true)}{!authLoading && <div className="public-community-mobile-menu-actions">{user ? <><Link to={dashboardPath} className="public-community-nav-button" onClick={() => setMobileMenuOpen(false)}>{text.dashboard}</Link><button type="button" onClick={handleLogout} className="public-community-nav-logout">{text.signOut}</button></> : <><Link to="/login/student" className="public-community-nav-login" onClick={() => setMobileMenuOpen(false)}>{text.login}</Link><Link to="/login/student" state={{ from: location.pathname }} className="public-community-nav-button" onClick={() => setMobileMenuOpen(false)}>{text.dashboard}</Link></>}</div>}</div>
     </header>
-    <main className="public-community-route-main"><Outlet /></main>
+    <main className="public-community-route-main"><Link to="/community" className="public-community-route-back"><span aria-hidden="true">←</span><span>{text.back}</span></Link><Outlet /></main>
     <SiteFooter />
     <SupportDock alwaysShow publicMode />
   </div>;

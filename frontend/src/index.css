@@ -10361,6 +10361,50 @@ html::-webkit-scrollbar {
   padding-inline: 0;
 }
 
+.public-community-route-back {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: .5rem;
+  margin: 0 auto;
+  border: 1px solid var(--public-line);
+  border-radius: 999px;
+  padding: .52rem .78rem .52rem .62rem;
+  color: var(--public-muted);
+  background: rgb(255 255 255 / .55);
+  box-shadow: 0 8px 20px rgb(16 36 63 / .06), inset 0 1px 0 rgb(255 255 255 / .5);
+  font-size: .7rem;
+  font-weight: 900;
+  text-decoration: none;
+  transition: color .2s ease, border-color .2s ease, background-color .2s ease, transform .2s ease;
+}
+
+.dark .public-community-route-back {
+  background: rgb(16 29 49 / .62);
+  box-shadow: 0 8px 20px rgb(0 0 0 / .14), inset 0 1px 0 rgb(255 255 255 / .05);
+}
+
+.public-community-route-back span:first-child {
+  display: inline-flex;
+  width: 1.55rem;
+  height: 1.55rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--public-cyan);
+  background: rgb(34 158 217 / .1);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.public-community-route-back:hover {
+  border-color: rgb(34 158 217 / .55);
+  color: var(--public-ink);
+  background: var(--public-card);
+  transform: translateX(-2px);
+}
+
 .public-community-route-page .community-page > .community-hero {
   margin: 0;
   border: 1px solid rgb(141 228 202 / .24);
@@ -10411,6 +10455,11 @@ html::-webkit-scrollbar {
 
   .public-community-route-page .public-community-route-main > .community-page {
     margin-top: .75rem;
+  }
+
+  .public-community-route-back {
+    padding: .45rem .68rem .45rem .55rem;
+    font-size: .66rem;
   }
 
   .public-community-route-page .community-page > .community-hero {
