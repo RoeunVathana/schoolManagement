@@ -63,7 +63,20 @@ export default function TemplateStore({ dashboardMode = false }) {
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
-  const [studioOpen, setStudioOpen] = useState(dashboardMode);
+  const [studioOpen, setStudioOpen] = useState(false);
+  const resetForm = () => { setForm(empty); setEditingId(''); setFile(null); setCoverFile(null); };
+
+  useEffect(() => {
+    if (!studioOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    const closeOnEscape = (event) => { if (event.key === 'Escape' && !busy) { resetForm(); setStudioOpen(false); } };
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [busy, studioOpen]);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -94,14 +107,25 @@ export default function TemplateStore({ dashboardMode = false }) {
   const owned = useMemo(() => new Set(purchases.map((purchase) => purchase.templateId)), [purchases]);
   const canEdit = (template) => elevated || template.createdById === user?.id;
 
-  const resetForm = () => { setForm(empty); setEditingId(''); setFile(null); setCoverFile(null); };
   const editTemplate = (template) => {
     setEditingId(template.id);
     setForm({ ...empty, ...template, price: String(template.price), published: Boolean(template.published) });
     setFile(null);
     setCoverFile(null);
     setStudioOpen(true);
-    window.requestAnimationFrame(() => document.querySelector('.template-studio')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+
+  const openStudio = () => {
+    resetForm();
+    setError('');
+    setNotice('');
+    setStudioOpen(true);
+  };
+
+  const closeStudio = () => {
+    if (busy) return;
+    resetForm();
+    setStudioOpen(false);
   };
 
   const save = async (event) => {
@@ -127,7 +151,7 @@ export default function TemplateStore({ dashboardMode = false }) {
       if (publish && (file || existing?.fileName)) await api.patch(`/templates/manage/${saved.id}`, { ...payload, published: true });
       setNotice(km ? 'បានរក្សាទុកគំរូដោយជោគជ័យ។' : (publish ? 'Template published successfully.' : 'Template saved as a draft.'));
       resetForm();
-      setStudioOpen(true);
+      setStudioOpen(false);
       await refresh();
     } catch (requestError) {
       setError(requestError.response?.data?.message || (km ? 'មិនអាចរក្សាទុកគំរូបានទេ។' : 'Could not save the template.'));
@@ -178,19 +202,21 @@ export default function TemplateStore({ dashboardMode = false }) {
     </header>}
 
     {!dashboardMode && <section className="template-hero">
-      <div className="template-hero-copy"><span className="template-eyebrow"><i /> {km ? 'ទីផ្សារគំរូ CampusFlow' : 'CAMPUSFLOW CREATOR MARKET'}</span><h1>{km ? 'បង្កើតអ្វីដែលមើលទៅអស្ចារ្យ។' : 'Ship beautiful interfaces faster.'}</h1><p>{km ? 'រកមើលគំរូ UI ដែលអាចប្រើបានភ្លាមៗ ឬបង្កើតគំរូផ្ទាល់ខ្លួនរបស់អ្នកសម្រាប់សហគមន៍ CampusFlow។' : 'Discover polished, production-ready UI kits made for modern products—or publish your own work for the next creator.'}</p><div className="template-hero-actions"><a href="#marketplace" className="template-primary-button">{km ? 'រកមើលគំរូ' : 'Explore templates'} <span>↘</span></a>{manager && <button type="button" className="template-ghost-button" onClick={() => { setStudioOpen(true); window.requestAnimationFrame(() => document.querySelector('.template-studio')?.scrollIntoView({ behavior: 'smooth' })); }}>{km ? 'បង្កើតគំរូ' : 'Create a template'} <span>＋</span></button>}</div></div>
+      <div className="template-hero-copy"><span className="template-eyebrow"><i /> {km ? 'ទីផ្សារគំរូ CampusFlow' : 'CAMPUSFLOW CREATOR MARKET'}</span><h1>{km ? 'បង្កើតអ្វីដែលមើលទៅអស្ចារ្យ។' : 'Ship beautiful interfaces faster.'}</h1><p>{km ? 'រកមើលគំរូ UI ដែលអាចប្រើបានភ្លាមៗ ឬបង្កើតគំរូផ្ទាល់ខ្លួនរបស់អ្នកសម្រាប់សហគមន៍ CampusFlow។' : 'Discover polished, production-ready UI kits made for modern products—or publish your own work for the next creator.'}</p><div className="template-hero-actions"><a href="#marketplace" className="template-primary-button">{km ? 'រកមើលគំរូ' : 'Explore templates'} <span>↘</span></a>{manager && <button type="button" className="template-ghost-button" onClick={openStudio}>{km ? 'បង្កើតគំរូ' : 'Create a template'} <span>＋</span></button>}</div></div>
       <div className="template-hero-art" aria-hidden="true"><div className="template-orbit template-orbit-one" /><div className="template-orbit template-orbit-two" /><div className="template-hero-card template-hero-card-back"><span>01</span><b>Design<br />systems</b></div><div className="template-hero-card template-hero-card-front"><span className="template-card-kicker">LIVE PREVIEW</span><strong>Build something<br /><em>remarkable.</em></strong><div className="template-hero-lines"><i /><i /><i /></div><span className="template-hero-chip">React · Tailwind · UI</span></div></div>
       <div className="template-hero-stats"><Stat value={`${templates.length || '—'}`} label={km ? 'គំរូក្នុងទីផ្សារ' : 'templates in market'} /><Stat value="20MB" label={km ? 'ទំហំ ZIP អតិបរមា' : 'max ZIP upload'} /><Stat value="KHQR" label={km ? 'ការទូទាត់មានសុវត្ថិភាព' : 'secure checkout'} /></div>
     </section>}
 
     <div className="template-store-content">
-      {dashboardMode && <section className="template-dashboard-heading"><div><span className="template-section-kicker">DASHBOARD / TEMPLATES</span><h1>{km ? 'គ្រប់គ្រងគំរូ UI' : 'Template manager'}</h1><p>{km ? 'បង្កើត កែសម្រួល បញ្ចូលឯកសារ និងគ្រប់គ្រងគំរូរបស់អ្នកពីផ្ទាំងគ្រប់គ្រង។' : 'Create, edit, upload and publish UI templates without leaving your dashboard.'}</p></div><Link className="template-secondary-button" to="/templates">{km ? 'មើលទីផ្សារ' : 'View marketplace'}</Link></section>}
+      {dashboardMode && <section className="template-dashboard-heading"><div><span className="template-section-kicker">DASHBOARD / TEMPLATES</span><h1>{km ? 'គ្រប់គ្រងគំរូ UI' : 'Template manager'}</h1><p>{km ? 'បង្កើត កែសម្រួល បញ្ចូលឯកសារ និងគ្រប់គ្រងគំរូរបស់អ្នកពីផ្ទាំងគ្រប់គ្រង។' : 'Create, edit, upload and publish UI templates without leaving your dashboard.'}</p></div><div className="template-dashboard-heading-actions"><button type="button" className="template-primary-button" onClick={openStudio}><span>＋</span>{km ? 'បង្កើតគំរូ' : 'New template'}</button><Link className="template-secondary-button" to="/templates">{km ? 'មើលទីផ្សារ' : 'View marketplace'}</Link></div></section>}
       {(error || notice) && <div className={`template-alert ${error ? 'is-error' : 'is-success'}`} role={error ? 'alert' : 'status'}><span>{error ? '!' : '✓'}</span>{error || notice}</div>}
 
-      {manager && <section className={`template-studio ${studioOpen ? 'is-open' : ''}`}>
-        <button type="button" className="template-studio-heading" onClick={() => setStudioOpen((open) => !open)} aria-expanded={studioOpen}><span><small>{elevated ? (km ? 'អ្នកគ្រប់គ្រង' : 'MANAGEMENT STUDIO') : (km ? 'អ្នកបង្កើត' : 'CREATOR STUDIO')}</small><strong>{editingId ? (km ? 'កែសម្រួលគំរូ' : 'Edit template') : (km ? 'បង្កើតគំរូថ្មី' : 'Create a new template')}</strong></span><span className="template-studio-toggle">{studioOpen ? '−' : '+'}</span></button>
-        {studioOpen && <form className="template-studio-form" onSubmit={save}><div className="template-form-intro"><span className="template-form-icon"><PublicNavIcon name="library" /></span><div><strong>{editingId ? (km ? 'ធ្វើឱ្យគំរូរបស់អ្នកកាន់តែល្អ' : 'Make your template even better') : (km ? 'ចែករំលែកការរចនារបស់អ្នក' : 'Share your design with the community')}</strong><p>{km ? 'បំពេញព័ត៌មានខាងក្រោម ហើយបញ្ចូល ZIP ដើម្បីបើកការទាញយក។' : 'Add the details below and upload a ZIP archive to enable secure downloads.'}</p></div></div><div className="template-form-grid"><label>Title<input value={form.title} onChange={field('title')} placeholder="e.g. Aurora Dashboard" required /></label><label>Slug<input value={form.slug} onChange={field('slug')} placeholder="aurora-dashboard" /></label><label>Category<input value={form.category} onChange={field('category')} placeholder="Dashboard" /></label><label>Framework<input value={form.framework} onChange={field('framework')} placeholder="React + Tailwind" /></label><label>Price<input type="number" min="0.01" step="0.01" value={form.price} onChange={field('price')} placeholder="49.00" required /></label><label>Currency<select value={form.currency} onChange={field('currency')}><option>USD</option><option>KHR</option></select></label><label className="template-form-wide">Live preview URL <input value={form.previewUrl} onChange={field('previewUrl')} placeholder="https://your-demo.com" /></label><label className="template-form-wide">GitHub URL <input value={form.githubUrl} onChange={field('githubUrl')} placeholder="https://github.com/your-name/your-project" /></label><label className="template-form-wide">Cover image URL <input value={form.imageUrl} onChange={field('imageUrl')} placeholder="https://images.example.com/cover.jpg" /></label><label className="template-upload template-form-wide"><span>Cover image file <small>PNG, JPG, JPEG or WEBP · max 50MB</small></span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setCoverFile(event.target.files?.[0] || null)} />{coverFile && <em>{coverFile.name}</em>}</label><label className="template-form-wide">Description<textarea value={form.description} onChange={field('description')} placeholder="Tell creators what makes this template special." /></label><label className="template-upload template-form-wide"><span>Template ZIP <small>Max 20MB · .zip only</small></span><input type="file" accept=".zip,application/zip" onChange={(event) => setFile(event.target.files?.[0] || null)} />{file && <em>{file.name}</em>}</label></div><div className="template-studio-footer"><label className="template-publish-toggle"><input type="checkbox" checked={form.published} onChange={field('published')} /><span><strong>{km ? 'បោះពុម្ពនៅពេលរក្សាទុក' : 'Publish when saved'}</strong><small>{km ? 'គំរូត្រូវការឯកសារ ZIP មុនពេលបោះពុម្ព។' : 'A ZIP archive is required before publishing.'}</small></span></label><div className="template-form-actions"><button type="button" className="template-secondary-button" onClick={() => { resetForm(); setStudioOpen(false); }}>{km ? 'បោះបង់' : 'Cancel'}</button><button disabled={busy} className="template-primary-button" type="submit">{busy ? 'Saving…' : editingId ? (km ? 'រក្សាទុកការកែប្រែ' : 'Save changes') : (km ? 'បង្កើតគំរូ' : 'Create template')}</button></div></div></form>}
-      </section>}
+      {manager && studioOpen && <div className="template-studio-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeStudio(); }}>
+        <section className="template-studio" role="dialog" aria-modal="true" aria-labelledby="template-studio-title">
+          <div className="template-studio-heading"><span><small>{elevated ? (km ? 'អ្នកគ្រប់គ្រង' : 'MANAGEMENT STUDIO') : (km ? 'អ្នកបង្កើត' : 'CREATOR STUDIO')}</small><strong id="template-studio-title">{editingId ? (km ? 'កែសម្រួលគំរូ' : 'Edit template') : (km ? 'បង្កើតគំរូថ្មី' : 'Create a new template')}</strong></span><button type="button" className="template-studio-close" onClick={closeStudio} aria-label={km ? 'បិទ' : 'Close'}>×</button></div>
+          <form className="template-studio-form" onSubmit={save}><div className="template-form-intro"><span className="template-form-icon"><PublicNavIcon name="library" /></span><div><strong>{editingId ? (km ? 'ធ្វើឱ្យគំរូរបស់អ្នកកាន់តែល្អ' : 'Make your template even better') : (km ? 'ចែករំលែកការរចនារបស់អ្នក' : 'Share your design with the community')}</strong><p>{km ? 'បំពេញព័ត៌មានខាងក្រោម ហើយបញ្ចូល ZIP ដើម្បីបើកការទាញយក។' : 'Add the details below and upload a ZIP archive to enable secure downloads.'}</p></div></div><div className="template-form-grid"><label>Title<input value={form.title} onChange={field('title')} placeholder="e.g. Aurora Dashboard" required /></label><label>Slug<input value={form.slug} onChange={field('slug')} placeholder="aurora-dashboard" /></label><label>Category<input value={form.category} onChange={field('category')} placeholder="Dashboard" /></label><label>Framework<input value={form.framework} onChange={field('framework')} placeholder="React + Tailwind" /></label><label>Price<input type="number" min="0.01" step="0.01" value={form.price} onChange={field('price')} placeholder="49.00" required /></label><label>Currency<select value={form.currency} onChange={field('currency')}><option>USD</option><option>KHR</option></select></label><label className="template-form-wide">Live preview URL <input value={form.previewUrl} onChange={field('previewUrl')} placeholder="https://your-demo.com" /></label><label className="template-form-wide">GitHub URL <input value={form.githubUrl} onChange={field('githubUrl')} placeholder="https://github.com/your-name/your-project" /></label><label className="template-form-wide">Cover image URL <input value={form.imageUrl} onChange={field('imageUrl')} placeholder="https://images.example.com/cover.jpg" /></label><label className="template-upload template-form-wide"><span>Cover image file <small>PNG, JPG, JPEG or WEBP · max 50MB</small></span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setCoverFile(event.target.files?.[0] || null)} />{coverFile && <em>{coverFile.name}</em>}</label><label className="template-form-wide">Description<textarea value={form.description} onChange={field('description')} placeholder="Tell creators what makes this template special." /></label><label className="template-upload template-form-wide"><span>Template ZIP <small>Max 20MB · .zip only</small></span><input type="file" accept=".zip,application/zip" onChange={(event) => setFile(event.target.files?.[0] || null)} />{file && <em>{file.name}</em>}</label></div><div className="template-studio-footer"><label className="template-publish-toggle"><input type="checkbox" checked={form.published} onChange={field('published')} /><span><strong>{km ? 'បោះពុម្ពនៅពេលរក្សាទុក' : 'Publish when saved'}</strong><small>{km ? 'គំរូត្រូវការឯកសារ ZIP មុនពេលបោះពុម្ព។' : 'A ZIP archive is required before publishing.'}</small></span></label><div className="template-form-actions"><button type="button" className="template-secondary-button" onClick={closeStudio}>{km ? 'បោះបង់' : 'Cancel'}</button><button disabled={busy} className="template-primary-button" type="submit">{busy ? 'Saving…' : editingId ? (km ? 'រក្សាទុកការកែប្រែ' : 'Save changes') : (km ? 'បង្កើតគំរូ' : 'Create template')}</button></div></div></form>
+        </section>
+      </div>}
 
       {purchases.length > 0 && <section className="template-purchases"><div><span className="template-section-kicker">YOUR LIBRARY</span><h2>{km ? 'គំរូដែលអ្នកបានទិញ' : 'Your purchased templates'}</h2></div><div className="template-purchase-list">{purchases.map((purchase) => <button key={purchase.templateId} type="button" disabled={busy} onClick={() => download(purchase.template)}><span>↓</span>{purchase.template.title}</button>)}</div></section>}
 
