@@ -116,6 +116,64 @@
   white-space: nowrap;
 }
 
+.dark .learning-record-table-admin-submissions {
+  border-color: #304661;
+  background: #111c30;
+  box-shadow: 0 16px 36px rgb(0 0 0 / .22);
+}
+
+.dark .learning-record-table-admin-submissions .table-desktop-view {
+  background: #111c30;
+}
+
+.dark .learning-record-table-admin-submissions .table-desktop-view thead th {
+  border-bottom-color: #304661;
+  background: #18283e;
+  color: #aebfd2;
+}
+
+.dark .learning-record-table-admin-submissions .table-desktop-view tbody tr {
+  background: #111c30;
+}
+
+.dark .learning-record-table-admin-submissions .table-desktop-view tbody tr:nth-child(even) {
+  background: #16243a;
+}
+
+.dark .learning-record-table-admin-submissions .table-desktop-view tbody tr:hover {
+  background: #1b3345;
+}
+
+.dark .learning-record-table-admin-submissions .table-desktop-view tbody td {
+  border-bottom-color: #263b54;
+  color: #d4dfeb;
+}
+
+.dark .learning-record-table-admin-submissions .submission-file-column a {
+  border-color: #344b65;
+  color: #d8e6f4;
+  background: #1a2a40;
+  box-shadow: none;
+}
+
+.dark .learning-record-table-admin-submissions .submission-actions-column button:first-child {
+  border-color: #286257;
+  color: #9ae6ce;
+  background: #153a37;
+}
+
+.dark .learning-record-table-admin-submissions .submission-actions-column button:nth-child(2) {
+  border-color: #394b61;
+  color: #cad7e5;
+  background: #1a2a40;
+}
+
+.dark .learning-record-table-admin-submissions .submission-actions-column button:last-child {
+  border-color: #714352;
+  color: #ffb3bd;
+  background: #371f2c;
+}
+
 @media (max-width: 1023px) {
   .learning-record-table-admin-submissions .table-desktop-view {
     display: none;
