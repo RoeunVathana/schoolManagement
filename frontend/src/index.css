@@ -10398,6 +10398,12 @@ html::-webkit-scrollbar {
   border-top-color: var(--public-line);
 }
 
+/* The landing page uses the original public shell, so give its hero the same
+   breathing room as the routed community tools. */
+.public-community-page:not(.public-community-route-page) > main > .public-community-hero {
+  margin-top: clamp(1rem, 2.4vw, 1.75rem);
+}
+
 @media (max-width: 720px) {
   .public-community-route-page .public-community-route-main {
     padding: calc(var(--public-navbar-height) + .55rem) clamp(.85rem, 4vw, 1.35rem) 2rem;
@@ -10432,6 +10438,10 @@ html::-webkit-scrollbar {
     margin: .35rem auto 0;
     border-radius: 1.35rem;
     padding: clamp(1.25rem, 6vw, 1.8rem);
+  }
+
+  .public-community-page:not(.public-community-route-page) > main > .public-community-hero {
+    margin-top: .75rem;
   }
 }
 
