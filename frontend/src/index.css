@@ -10357,7 +10357,7 @@ html::-webkit-scrollbar {
 .public-community-route-page .public-community-route-main > .community-page {
   width: min(100%, 1240px);
   max-width: 1240px;
-  margin: 0 auto;
+  margin: clamp(1rem, 2.4vw, 1.75rem) auto 0;
   padding-inline: 0;
 }
 
@@ -10401,6 +10401,10 @@ html::-webkit-scrollbar {
 @media (max-width: 720px) {
   .public-community-route-page .public-community-route-main {
     padding: calc(var(--public-navbar-height) + .55rem) clamp(.85rem, 4vw, 1.35rem) 2rem;
+  }
+
+  .public-community-route-page .public-community-route-main > .community-page {
+    margin-top: .75rem;
   }
 
   .public-community-route-page .community-page > .community-hero {
