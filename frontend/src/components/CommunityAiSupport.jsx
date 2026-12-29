@@ -79,8 +79,8 @@ function suggestedAction(question, { publicMode, user, text }) {
   const needsSignIn = (path, label) => publicMode || !user ? route('/login/student', text.signIn) : route(path, label);
 
   if (/course|courses|buy|purchase|payment|pay|khqr|វគ្គសិក្សា|ទិញ|បង់/.test(content)) return route('/courses#courses', text.openCourses, { target: 'courses' });
-  if (/friend|friends|មិត្ត|ស្នើ/.test(content)) return needsSignIn('/friends', text.openFriends);
-  if (/message|messages|chat|ជជែក|សារ/.test(content)) return needsSignIn('/chat', text.openMessages);
+  if (/friend|friends|មិត្ត|ស្នើ/.test(content)) return needsSignIn('/community/friends', text.openFriends);
+  if (/message|messages|chat|ជជែក|សារ/.test(content)) return needsSignIn('/community/chat', text.openMessages);
   if (/profile|post|posts|បង្ហោះ|ប្រវត្តិរូប/.test(content)) return publicMode ? route('/community', text.openCommunity) : route(privatePath, text.openProfile);
   if (/community|សហគមន៍/.test(content)) return route('/community', text.openCommunity);
   if (/lab|code|programming|កូដ|មន្ទីរពិសោធន៍/.test(content)) return route('/lab', text.openLab);

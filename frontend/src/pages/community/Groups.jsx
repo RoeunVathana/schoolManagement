@@ -270,7 +270,7 @@ export default function Groups() {
       </div>
       <div className="community-hero-actions">
         <button type="button" className="community-button community-button-primary" onClick={() => { setNotice(''); setShowCreate(true); }}>+ {text.createGroup}</button>
-        <Link to="/friends" className="community-button community-button-soft">{text.yourCircle}</Link>
+        <Link to="/community/friends" className="community-button community-button-soft">{text.yourCircle}</Link>
       </div>
     </section>
 
@@ -290,7 +290,7 @@ export default function Groups() {
         <p>{group.description || text.groupsDescription}</p>
         <div className="community-group-owner"><UserAvatar person={group.owner} size="sm" /><span><strong>{group.owner?.fullName}</strong><small>{text.groupLeader || 'Group leader'} · {group.owner?.role}</small></span><span className="community-group-leader-badge">★ {text.groupLeader || 'Leader'}</span></div>
         <div className="community-group-footer"><span>{group.memberCount} {text.members}</span><div className="community-group-actions">
-          {group.isMember && <Link to="/chat" state={{ groupId: group.id }} className="community-button community-button-primary">{text.openGroupChat || 'Group chat'}</Link>}
+          {group.isMember && <Link to="/community/chat" state={{ groupId: group.id }} className="community-button community-button-primary">{text.openGroupChat || 'Group chat'}</Link>}
           {group.isLeader && <button type="button" className="community-button community-button-soft" disabled={busyId === group.id} onClick={() => openInvite(group)}>{text.inviteFriends}</button>}
           {group.isLeader && <button type="button" className="community-button community-button-soft" disabled={busyId === group.id} onClick={() => openEdit(group)}>{text.editGroup || 'Edit group'}</button>}
           {group.isOwner ? <button type="button" className="community-button community-button-danger" disabled={busyId === group.id} onClick={() => remove(group)}>{text.deleteGroup}</button> : group.isMember ? <button type="button" className="community-button community-button-soft" disabled={busyId === group.id} onClick={() => leave(group)}>{text.leaveGroup}</button> : <button type="button" className="community-button community-button-primary" disabled={busyId === group.id} onClick={() => join(group)}>{busyId === group.id ? '...' : text.joinGroup}</button>}

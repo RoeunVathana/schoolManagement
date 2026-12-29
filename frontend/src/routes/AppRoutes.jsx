@@ -8,6 +8,7 @@ import StudentLayout from '../layouts/StudentLayout';
 import { useAuth } from '../hooks/useAuth';
 import { roleHome } from '../utils/roles';
 import AppShell from '../layouts/AppShell';
+import PublicCommunityLayout from '../layouts/PublicCommunityLayout';
 import Loading from '../components/Loading';
 
 const Login = lazy(() => import('../pages/auth/Login'));
@@ -61,6 +62,7 @@ const Friends = lazy(() => import('../pages/community/Friends'));
 const Chat = lazy(() => import('../pages/community/Chat'));
 const CommunityLanding = lazy(() => import('../pages/community/CommunityLanding'));
 const Groups = lazy(() => import('../pages/community/Groups'));
+const PublicCommunityAccess = lazy(() => import('../pages/community/PublicCommunityAccess'));
 const NotFound = lazy(() => import('../pages/NotFound'));
 
 // DEV NOTE: Keep the public/protected boundary explicit. RoleRoute is the
@@ -90,7 +92,13 @@ export default function AppRoutes() {
     <Route path="/language-videos" element={<VideoLessonStore />} />
     <Route path="/about" element={<About />} />
     <Route path="/contact" element={<Contact />} />
-    <Route path="/community/*" element={<CommunityLanding />} />
+    <Route path="/community" element={<CommunityLanding />} />
+    <Route element={<PublicCommunityLayout />}>
+      <Route path="/community/profile/:id" element={<PublicProfile />} />
+      <Route path="/community/friends" element={<PublicCommunityAccess page="friends" />} />
+      <Route path="/community/chat" element={<PublicCommunityAccess page="chat" />} />
+      <Route path="/community/groups" element={<PublicCommunityAccess page="groups" />} />
+    </Route>
     <Route path="/404" element={<NotFound />} />
     <Route path="/" element={<Storefront />} />
     <Route element={<ProtectedRoute />}>

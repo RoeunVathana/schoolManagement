@@ -97,7 +97,7 @@ export default function Friends() {
   const renderPersonCard = (value, status, requestId) => {
     const target = person(value);
     return <article key={value.id} className="community-person-card">
-      <Link to={`/profile/${target.id}`} className="community-person-link">
+      <Link to={`/community/profile/${target.id}`} className="community-person-link">
         <UserAvatar person={target} size="md" />
         <div className="community-person-copy">
           <p className="community-person-name">{target.fullName}</p>
@@ -121,7 +121,7 @@ export default function Friends() {
           await load({ silent: true });
         }}
         onMessage={() => status === 'FRIENDS'
-          ? navigate('/chat', { state: { userId: target.id } })
+          ? navigate('/community/chat', { state: { userId: target.id } })
           : setError(text.acceptBeforeChat)}
       />
     </article>;
@@ -137,7 +137,7 @@ export default function Friends() {
         <p>{user?.fullName ? `${user.fullName.split(' ')[0]}, ` : ''}{text.friendsDescription}</p>
       </div>
       <div className="community-hero-actions">
-        <Link to="/chat" className="community-button community-button-primary">{text.openMessages}</Link>
+        <Link to="/community/chat" className="community-button community-button-primary">{text.openMessages}</Link>
         <Link to="/courses" className="community-button community-button-soft">{text.browseCourses}</Link>
       </div>
     </section>
@@ -201,13 +201,13 @@ export default function Friends() {
           <p className="community-eyebrow">{text.yourCircle}</p>
           <h2>{text.learnTogether}</h2>
           <p>{text.circleDescription}</p>
-          <Link to="/chat" className="community-text-link">Go to conversations <span aria-hidden="true">→</span></Link>
+          <Link to="/community/chat" className="community-text-link">Go to conversations <span aria-hidden="true">→</span></Link>
         </section>
         <section className="community-side-card">
           <div className="community-side-card-heading"><div><p className="community-eyebrow">{text.quickLinks}</p><h2>{text.keepExploring}</h2></div><span className="community-side-dot" /></div>
           <div className="community-quick-links">
             <Link to="/courses"><span className="community-quick-icon">01</span><span><strong>{text.course}</strong><small>{text.learnUseful}</small></span><span aria-hidden="true">→</span></Link>
-            <Link to="/chat"><span className="community-quick-icon">02</span><span><strong>{text.messages}</strong><small>{text.chatFriends}</small></span><span aria-hidden="true">→</span></Link>
+            <Link to="/community/chat"><span className="community-quick-icon">02</span><span><strong>{text.messages}</strong><small>{text.chatFriends}</small></span><span aria-hidden="true">→</span></Link>
           </div>
         </section>
       </aside>

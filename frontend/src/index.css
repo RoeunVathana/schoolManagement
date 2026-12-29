@@ -2863,6 +2863,22 @@ a, button, input, textarea, select { max-width: 100%; }
 .public-community-footer .public-community-logo { width: 2.3rem; height: 2.3rem; }
 .public-community-footer p { margin: 0; text-align: center; }
 
+/* Frontend community routes share the public site shell instead of the
+   dashboard shell. */
+.public-community-route-main { width: 100%; min-height: calc(100svh - 4.8rem); padding: clamp(6rem, 8vw, 7.5rem) clamp(1rem, 5vw, 4rem) 2rem; }
+.public-community-route-main > .community-page { width: min(100%, 1180px); max-width: 1180px; }
+.public-community-route-page .site-footer { width: 100%; }
+.public-community-access-card { width: min(100%, 760px); margin: clamp(1rem, 8vh, 4rem) auto; border: 1px solid rgb(141 228 202 / .24); border-radius: 2rem; padding: clamp(1.5rem, 5vw, 3.5rem); color: var(--public-ink); background: radial-gradient(circle at 90% 0, rgb(34 158 217 / .22), transparent 16rem), linear-gradient(145deg, var(--public-card), rgb(141 228 202 / .1)); box-shadow: 0 28px 70px rgb(16 36 63 / .14); }
+.public-community-access-icon { display: inline-flex; width: 3.2rem; height: 3.2rem; align-items: center; justify-content: center; border: 1px solid rgb(34 158 217 / .35); border-radius: 1rem; color: var(--public-cyan); background: rgb(34 158 217 / .1); font-size: 1.35rem; font-weight: 950; }
+.public-community-access-card h1 { margin: .7rem 0 0; color: var(--public-ink); font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 950; letter-spacing: -.07em; line-height: 1; }
+.public-community-access-card h2 { margin: 0; color: var(--public-ink); font-size: clamp(1.15rem, 2vw, 1.5rem); font-weight: 950; }
+.public-community-access-card > p:not(.public-community-kicker) { max-width: 42rem; margin: .8rem 0 0; color: var(--public-muted); line-height: 1.7; }
+.public-community-access-divider { height: 1px; margin: 1.8rem 0; background: var(--public-line); }
+.public-community-access-actions { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.2rem; }
+.public-community-access-loading { width: 4rem; height: .35rem; margin-top: 1.4rem; overflow: hidden; border-radius: 999px; background: var(--public-line); }
+.public-community-access-loading::after { display: block; width: 45%; height: 100%; border-radius: inherit; background: var(--public-cyan); content: ''; animation: publicCommunityRouteLoading 1.2s ease-in-out infinite; }
+@keyframes publicCommunityRouteLoading { 0%, 100% { transform: translateX(-100%); } 50% { transform: translateX(240%); } }
+
 @media (max-width: 980px) {
   .public-community-nav-links { display: none; }
   .public-community-hero { grid-template-columns: 1fr; min-height: auto; padding-top: 4.5rem; padding-bottom: 4.5rem; }

@@ -252,7 +252,7 @@ export default function PublicProfile() {
           <div className="community-profile-avatar-wrap">{profileStoryGroup ? <button type="button" className="community-profile-story-trigger" onClick={() => setActiveStoryGroup(profileStoryGroup)} aria-label={`View ${displayName}'s story`} title="View story"><span className="community-profile-story-ring"><UserAvatar person={profile.user} size="profile" className="community-profile-avatar" /></span></button> : <UserAvatar person={profile.user} size="profile" className="community-profile-avatar" />}{isSelf && <><input id="community-profile-upload" ref={profileInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={selectProfileImage} className="sr-only" disabled={profileBusy} /><label htmlFor="community-profile-upload" aria-disabled={profileBusy} onClick={(event) => { if (profileBusy) event.preventDefault(); }} className={`community-profile-avatar-edit ${profileBusy ? 'is-uploading' : ''}`} aria-label="Upload profile photo" title="Upload profile photo">{profileBusy ? '…' : '✎'}</label></>}</div>
           <div className="community-profile-name-block"><p className="community-eyebrow">{role || text.communityMember}</p><h1>{displayName}</h1><p className="community-profile-subtitle">{profile.friendCount} {text.friends} <span>·</span> {profileDetails.location || text.community}</p><p className="community-profile-bio">{profileDetails.bio || text.memberBio}</p></div>
         </div>
-        <div className="community-profile-actions">{isSelf ? <><Link to={roleHome(role)} className="community-button community-button-primary">{text.dashboard}</Link><FriendRequestButton userId={id} status="SELF" ownProfilePath={`/${role.toLowerCase()}/profile`} /></> : <FriendRequestButton userId={id} status={profile.friendshipStatus} requestId={profile.friendRequestId} ownProfilePath={`/${role.toLowerCase()}/profile`} onChange={handleRelationship} onMessage={() => profile.friendshipStatus === 'FRIENDS' ? navigate('/chat', { state: { userId: id } }) : setNotice(text.acceptBeforeChat)} />}</div>
+        <div className="community-profile-actions">{isSelf ? <><Link to={roleHome(role)} className="community-button community-button-primary">{text.dashboard}</Link><FriendRequestButton userId={id} status="SELF" ownProfilePath={`/${role.toLowerCase()}/profile`} /></> : <FriendRequestButton userId={id} status={profile.friendshipStatus} requestId={profile.friendRequestId} ownProfilePath={`/${role.toLowerCase()}/profile`} onChange={handleRelationship} onMessage={() => profile.friendshipStatus === 'FRIENDS' ? navigate('/community/chat', { state: { userId: id } }) : setNotice(text.acceptBeforeChat)} />}</div>
       </div>
       {(notice || postNotice) && <p className="community-profile-notice">{notice || postNotice}</p>}
       <nav className="community-profile-tabs" aria-label={text.profile}>{tabs.map(([value, label]) => <button type="button" key={value} onClick={() => setTab(value)} className={tab === value ? 'is-active' : ''}>{label}{value === 'Friends' && <span>{profile.friendCount}</span>}</button>)}</nav>
@@ -318,7 +318,7 @@ function PostCard({ post, isOwner, deleting, onEdit, onDelete, mediaUrl }) {
   const share = async () => {
     setShareNotice('');
     try {
-      const url = `${window.location.origin}/profile/${post.author?.id || ''}#post-${post.id}`;
+      const url = `${window.location.origin}/community/profile/${post.author?.id || ''}#post-${post.id}`;
       if (navigator.share) await navigator.share({ title: post.author?.fullName || text.post, text: post.content.slice(0, 140), url });
       else await navigator.clipboard.writeText(url);
       setShareNotice(text.postLinkCopied);
@@ -392,7 +392,7 @@ function ShareablePostCard({ post, isOwner, deleting, onEdit, onDelete, mediaUrl
     setShareSending(true);
     setShareNotice('');
     try {
-      const url = `${window.location.origin}/profile/${post.author?.id || ''}#post-${post.id}`;
+      const url = `${window.location.origin}/community/profile/${post.author?.id || ''}#post-${post.id}`;
       const conversation = unwrap(await api.post(`/api/chat/with/${friend.id}`));
       await api.post(`/api/chat/conversations/${conversation.id}/messages`, {
         body: `${text.sharedPostMessage}\n${post.content || ''}\n${url}`,
@@ -436,7 +436,7 @@ function About({ profile, details, isSelf, editing, form, busy, onEdit, onChange
 }
 
 function PersonCard({ person }) {
-  return <Link to={`/profile/${person.id}`} className="community-profile-person-card"><UserAvatar person={person} size="md" /><div><p>{person.fullName}</p><span>{person.role}</span></div><span aria-hidden="true">→</span></Link>;
+  return <Link to={`/community/profile/${person.id}`} className="community-profile-person-card"><UserAvatar person={person} size="md" /><div><p>{person.fullName}</p><span>{person.role}</span></div><span aria-hidden="true">→</span></Link>;
 }
 
 function EmptyState({ title, description }) {
