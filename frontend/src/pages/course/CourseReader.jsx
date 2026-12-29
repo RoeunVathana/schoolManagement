@@ -636,6 +636,24 @@ const getKhmerSectionTitle = (title, courseTitle) => {
   return `ផ្នែក៖ ${title}`;
 };
 
+const khmerStudyKeywords = {
+  concept: "គោលគំនិត",
+  example: "ឧទាហរណ៍",
+  practice: "ការអនុវត្ត",
+  result: "លទ្ធផល",
+  review: "ពិនិត្យឡើងវិញ",
+};
+
+const getKhmerLessonKeywords = (keywords) => (Array.isArray(keywords) ? keywords : []).map((keyword) => (
+  khmerStudyKeywords[String(keyword).trim().toLowerCase()] || keyword
+));
+
+const getKhmerLessonObjectives = (courseTitle, topic) => [
+  `ពន្យល់អំពី ${topic} ដោយប្រើពាក្យគន្លឹះក្នុងមេរៀន។`,
+  `តាមដានឧទាហរណ៍ ${courseTitle} ដែលបានផ្តល់ និងទាយលទ្ធផល។`,
+  "កែប្រែចំណុចតូចមួយ ដំណើរការម្តងទៀត ហើយពន្យល់ពីភាពខុសគ្នា។",
+];
+
 const getKhmerLesson = (courseTitle, lesson) => {
   const topic = cleanLessonTopic(lesson.label);
   const khmerTopic = getKhmerTopic(topic, courseTitle);
@@ -646,11 +664,18 @@ const getKhmerLesson = (courseTitle, lesson) => {
   // language modes. The surrounding reader chrome can be Khmer while the
   // imported reference remains exact and traceable to its source page.
   if (lesson.sourceFile) {
-    return { ...lesson, label: lesson.label };
+    return {
+      ...lesson,
+      label: lesson.label,
+      keywords: getKhmerLessonKeywords(lesson.keywords),
+      objectives: getKhmerLessonObjectives(khmerCourseTitle, khmerTopic),
+    };
   }
   return {
     ...lesson,
     label,
+    keywords: getKhmerLessonKeywords(lesson.keywords),
+    objectives: getKhmerLessonObjectives(khmerCourseTitle, khmerTopic),
     heading: containsKhmer(lesson.heading) ? lesson.heading : `${number ? `${number}. ` : ""}${khmerTopic}`,
     intro: containsKhmer(lesson.intro) ? lesson.intro : `មេរៀននេះណែនាំអំពី ${khmerTopic} ក្នុង ${khmerCourseTitle}។ សូមអានគំនិតសំខាន់ៗ បន្ទាប់មកសាកល្បងកូដដោយខ្លួនឯង ដើម្បីភ្ជាប់ទ្រឹស្តីទៅនឹងការអនុវត្ត។`,
     bodyHeading: containsKhmer(lesson.bodyHeading) ? lesson.bodyHeading : `ចំណុចសំខាន់៖ ${khmerTopic}`,
