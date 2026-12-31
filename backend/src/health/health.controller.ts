@@ -33,7 +33,11 @@ export class HealthController {
       const response = {
         status: 'ok',
         service: 'campusflow-api',
-        revision: process.env.RAILWAY_GIT_COMMIT_SHA || null,
+        revision: process.env.RAILWAY_GIT_COMMIT_SHA
+          || process.env.GIT_COMMIT_SHA
+          || process.env.COMMIT_SHA
+          || process.env.SOURCE_VERSION
+          || null,
         timestamp: new Date().toISOString(),
       };
       const nodeEnv = String(this.config.get('NODE_ENV', 'development')).toLowerCase();

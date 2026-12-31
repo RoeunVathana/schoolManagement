@@ -46,5 +46,8 @@ const sitemap = await readFile(new URL('sitemap.xml', dist), 'utf8');
 if (!sitemap.includes('<urlset') || !sitemap.includes('https://campusflowlms.xyz/')) {
   throw new Error('Generated sitemap is missing the site URL or urlset root');
 }
+for (const path of ['/about', '/contact', '/lab', '/lab/library', '/templates', '/language-videos', '/plans']) {
+  if (!sitemap.includes(`https://campusflowlms.xyz${path}`)) throw new Error(`Generated sitemap is missing ${path}`);
+}
 
 console.log(`SEO assets validated: ${requiredFiles.length} files, metadata and sitemap present.`);

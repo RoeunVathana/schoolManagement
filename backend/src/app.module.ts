@@ -44,6 +44,7 @@ import { ProgrammingContentModule } from './programming-content/programming-cont
 import { SecurityModule } from './security/security.module';
 import { GamificationModule } from './gamification/gamification.module';
 import { PrivacyModule } from './privacy/privacy.module';
+import { LearningProgressModule } from './learning-progress/learning-progress.module';
 
 @Module({
   imports: [
@@ -89,6 +90,7 @@ import { PrivacyModule } from './privacy/privacy.module';
     SecurityModule,
     GamificationModule,
     PrivacyModule,
+    LearningProgressModule,
   ],
   controllers: [RootController, HealthController],
 })

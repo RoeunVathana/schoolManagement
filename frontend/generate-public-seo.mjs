@@ -32,6 +32,21 @@ async function loadCourses() {
   }
 }
 
+async function loadExistingCourseIds() {
+  try {
+    const response = await fetch(`${siteUrl}/sitemap.xml`, { signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new Error(`Existing sitemap returned ${response.status}`);
+    const xml = await response.text();
+    const ids = [...xml.matchAll(new RegExp(`${siteUrl.replace('.', '\\.')}/courses/([^<]+)`, 'g'))]
+      .map((match) => decodeURIComponent(match[1]))
+      .filter((id) => id && !id.includes('/'));
+    return [...new Set(ids)];
+  } catch (error) {
+    console.warn(`[seo] Could not preserve existing course URLs: ${error.message}`);
+    return [];
+  }
+}
+
 function sitemapEntry(path, changefreq, priority) {
   return `  <url>\n    <loc>${siteUrl}${path}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
 }
@@ -85,9 +100,15 @@ function coursePage(template, course) {
     .replace(/<meta property="og:description"[^>]*>/i, `<meta property="og:description" content="${escapeHtml(description)}" />`)
     .replace(/<meta property="og:url"[^>]*>/i, `<meta property="og:url" content="${url}" />`)
     .replace(/<meta property="og:image"[^>]*>/i, `<meta property="og:image" content="${escapeHtml(image)}" />`)
+    .replace(/<meta property="og:image:secure_url"[^>]*>/i, `<meta property="og:image:secure_url" content="${escapeHtml(image)}" />`)
+    .replace(/<meta property="og:image:type"[^>]*>/i, `<meta property="og:image:type" content="image/jpeg" />`)
+    .replace(/<meta property="og:image:width"[^>]*>/i, '<meta property="og:image:width" content="1200" />')
+    .replace(/<meta property="og:image:height"[^>]*>/i, '<meta property="og:image:height" content="630" />')
+    .replace(/<meta property="og:image:alt"[^>]*>/i, `<meta property="og:image:alt" content="${escapeHtml(title)}" />`)
     .replace(/<meta name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${escapeHtml(title)}" />`)
     .replace(/<meta name="twitter:description"[^>]*>/i, `<meta name="twitter:description" content="${escapeHtml(description)}" />`)
     .replace(/<meta name="twitter:image"[^>]*>/i, `<meta name="twitter:image" content="${escapeHtml(image)}" />`)
+    .replace(/<meta name="twitter:image:alt"[^>]*>/i, `<meta name="twitter:image:alt" content="${escapeHtml(title)}" />`)
     .replace(/<link rel="canonical"[^>]*>/i, `<link rel="canonical" href="${url}" />`)
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/i, `<script type="application/ld+json">${schema}</script>`)
     .replace(/<div id="root">[\s\S]*?<\/div>/i, `<div id="root">${fallback}</div>`);
@@ -180,12 +201,23 @@ function communityPage(template) {
 }
 
 const courses = await loadCourses();
+const fallbackCourseIds = courses.length ? [] : await loadExistingCourseIds();
 const staticEntries = [
   sitemapEntry('/', 'weekly', '1.0'),
   sitemapEntry('/courses', 'daily', '0.9'),
   sitemapEntry('/community', 'daily', '0.8'),
+  sitemapEntry('/about', 'monthly', '0.5'),
+  sitemapEntry('/contact', 'monthly', '0.4'),
+  sitemapEntry('/lab', 'weekly', '0.7'),
+  sitemapEntry('/lab/library', 'weekly', '0.7'),
+  sitemapEntry('/templates', 'weekly', '0.6'),
+  sitemapEntry('/language-videos', 'weekly', '0.6'),
+  sitemapEntry('/plans', 'monthly', '0.5'),
 ];
-const courseEntries = courses.map((course) => sitemapEntry(`/courses/${encodeURIComponent(course.id)}`, 'weekly', '0.8'));
+const courseEntries = [
+  ...courses.map((course) => sitemapEntry(`/courses/${encodeURIComponent(course.id)}`, 'weekly', '0.8')),
+  ...fallbackCourseIds.map((id) => sitemapEntry(`/courses/${encodeURIComponent(id)}`, 'weekly', '0.8')),
+];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...staticEntries, ...courseEntries].join('\n')}\n</urlset>\n`;
 
 await writeFile(new URL('sitemap.xml', distDir), sitemap, 'utf8');
@@ -206,4 +238,4 @@ if (courses.length) {
   }));
 }
 
-console.log(`[seo] Generated ${courses.length} public course pages and ${courses.length + 3} sitemap URLs.`);
+console.log(`[seo] Generated ${courses.length} public course pages and ${staticEntries.length + courseEntries.length} sitemap URLs.`);

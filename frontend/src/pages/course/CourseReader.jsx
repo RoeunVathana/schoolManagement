@@ -62,7 +62,7 @@ const readerText = {
     closeNavigation: "Close CampusFlow navigation",
     closeLessonMenu: "Close lesson menu",
     closePreview: "Close preview",
-    learnAtYourOwnPace: "Learn at your own pace. Your progress stays on this device.",
+    learnAtYourOwnPace: "Learn at your own pace. Sign in to sync your progress across devices.",
     referenceNote: "Reference-style reader · scroll through the full course or choose a lesson from the outline.",
     copied: "Copied",
     copy: "Copy",
@@ -128,7 +128,7 @@ const readerText = {
     openPreview: "បើកការមើលឧទាហរណ៍ជាមុន",
     closeLessonMenu: "បិទម៉ឺនុយមេរៀន",
     closePreview: "បិទការមើលជាមុន",
-    learnAtYourOwnPace: "រៀនតាមល្បឿនរបស់អ្នក។ វឌ្ឍនភាពរបស់អ្នកត្រូវបានរក្សាទុកនៅលើឧបករណ៍នេះ។",
+    learnAtYourOwnPace: "រៀនតាមល្បឿនរបស់អ្នក។ ចូលគណនីដើម្បីធ្វើសមកាលកម្មវឌ្ឍនភាពរបស់អ្នកគ្រប់ឧបករណ៍។",
     referenceNote: "ទំព័រមេរៀនពេញលេញ · រមូរមើលវគ្គសិក្សាទាំងមូល ឬជ្រើសរើសមេរៀនពីគ្រោងមេរៀន។",
     copied: "បានចម្លង",
     copy: "ចម្លង",
@@ -2656,7 +2656,7 @@ export { courseCatalog };
 export default function CourseReader() {
   const { slug = "html" } = useParams();
   const { language } = useLanguage();
-  const { loading: authLoading } = useAuth();
+  const { loading: authLoading, user } = useAuth();
   const copy = getReaderText(language);
   const defaultCourse = courseCatalog[slug] || courseCatalog.html;
   const [managedCourse, setManagedCourse] = useState(null);
@@ -2694,6 +2694,13 @@ export default function CourseReader() {
   const leftPanelRef = useRef(null);
   const rightPanelRef = useRef(null);
   const lessonTransitionTimer = useRef(null);
+
+  const saveCloudProgress = useCallback((lessonId, completedValue) => {
+    if (!user?.id || !lessonId) return;
+    const body = { lessonId };
+    if (typeof completedValue === "boolean") body.completed = completedValue;
+    void api.patch(`/learning-progress/${encodeURIComponent(slug)}`, body, { suppressSuccessToast: true }).catch(() => undefined);
+  }, [slug, user?.id]);
 
   useEffect(() => {
     if (authLoading) return undefined;
@@ -2734,6 +2741,21 @@ export default function CourseReader() {
   }, [slug]);
 
   useEffect(() => {
+    if (authLoading || !user?.id) return undefined;
+    let active = true;
+    api.get(`/learning-progress/${encodeURIComponent(slug)}`, { timeout: 8000 })
+      .then((response) => {
+        if (!active) return;
+        const progress = unwrap(response);
+        setCompleted(new Set(Array.isArray(progress?.completedLessonIds) ? progress.completedLessonIds : []));
+        const lastViewedLessonId = progress?.lastViewedLessonId;
+        if (lastViewedLessonId && courseLessons.some((lesson) => lesson.id === lastViewedLessonId)) setSelectedId(lastViewedLessonId);
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [authLoading, courseLessons, slug, user?.id]);
+
+  useEffect(() => {
     // Clear an obsolete drawer lock from an earlier page before the reader
     // mounts. Course pages always keep native document scrolling available.
     document.body.classList.remove("course-drawer-open");
@@ -2771,6 +2793,7 @@ export default function CourseReader() {
     window.clearTimeout(lessonTransitionTimer.current);
     lessonTransitionTimer.current = window.setTimeout(() => setLessonTransition({ id: "", direction: "" }), 420);
     setSelectedId(lesson.id);
+    saveCloudProgress(lesson.id);
     setCopied("");
     closeDrawers();
     window.requestAnimationFrame(() => rightPanelRef.current?.scrollTo({ top: 0, behavior: "auto" }));
@@ -2801,12 +2824,14 @@ export default function CourseReader() {
   };
 
   const toggleCompleted = (lessonId = selectedLesson.id) => {
+    const nextCompleted = !completed.has(lessonId);
     setCompleted((current) => {
       const next = new Set(current);
-      if (next.has(lessonId)) next.delete(lessonId);
-      else next.add(lessonId);
+      if (nextCompleted) next.add(lessonId);
+      else next.delete(lessonId);
       return next;
     });
+    saveCloudProgress(lessonId, nextCompleted);
   };
 
   const moveTechBar = (amount) => {

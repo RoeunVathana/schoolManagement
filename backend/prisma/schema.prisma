@@ -216,6 +216,7 @@ model User {
   referralRewardsReceived       ReferralReward[]        @relation("ReferralTo")
   refundRequests                BusinessRefundRequest[]
   couponRedemptions             CouponRedemption[]
+  lessonProgress                LessonProgress[]
 
   @@index([role, lastSeenAt])
   @@index([status, role, createdAt])
@@ -1019,6 +1020,23 @@ model Enrollment {
   @@index([studentId, status])
   @@index([courseId, status])
   @@map("enrollments")
+}
+
+model LessonProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  subjectSlug String
+  lessonId    String
+  completed   Boolean  @default(false)
+  lastViewedAt DateTime @default(now())
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, subjectSlug, lessonId])
+  @@index([userId, subjectSlug, lastViewedAt])
+  @@map("lesson_progress")
 }
 
 model CoursePayment {
