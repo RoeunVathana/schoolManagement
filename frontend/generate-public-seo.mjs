@@ -202,6 +202,13 @@ function communityPage(template) {
 
 const courses = await loadCourses();
 const fallbackCourseIds = courses.length ? [] : await loadExistingCourseIds();
+const fallbackCourses = fallbackCourseIds.map((id) => ({
+  id,
+  courseName: 'CampusFlow Course',
+  description: 'Practical online learning with CampusFlow LMS in Cambodia.',
+  imageUrl: null,
+}));
+const publicCourses = courses.length ? courses : fallbackCourses;
 const staticEntries = [
   sitemapEntry('/', 'weekly', '1.0'),
   sitemapEntry('/courses', 'daily', '0.9'),
@@ -230,12 +237,12 @@ const communityDirectory = new URL('community/', distDir);
 await mkdir(communityDirectory, { recursive: true });
 await writeFile(new URL('index.html', communityDirectory), communityPage(template), 'utf8');
 
-if (courses.length) {
-  await Promise.all(courses.map(async (course) => {
+if (publicCourses.length) {
+  await Promise.all(publicCourses.map(async (course) => {
     const directory = new URL(`courses/${encodeURIComponent(course.id)}/`, distDir);
     await mkdir(directory, { recursive: true });
     await writeFile(new URL('index.html', directory), coursePage(template, course), 'utf8');
   }));
 }
 
-console.log(`[seo] Generated ${courses.length} public course pages and ${staticEntries.length + courseEntries.length} sitemap URLs.`);
+console.log(`[seo] Generated ${publicCourses.length} public course pages and ${staticEntries.length + courseEntries.length} sitemap URLs.`);
