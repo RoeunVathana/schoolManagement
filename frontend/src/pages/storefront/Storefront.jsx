@@ -1316,7 +1316,7 @@ function CourseDetail({ course, copy, language, t, user, buyBusy, onBuy, isPurch
       <section data-scroll-reveal className="storefront-reveal bg-[#10243f] text-white">
         <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:px-10">
           <Link to="/courses" className="text-sm font-bold text-white/60 transition hover:text-white">← {copy.backToCourses}</Link>
-          <div className="mt-10 grid gap-10 lg:grid-cols-[1.08fr_.92fr] lg:items-center">
+          <div className="storefront-course-detail-hero mt-10 grid gap-10 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
             <div>
               <span className="rounded-full bg-[#f47b67] px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.15em] text-white">{course.courseCode}</span>
               <h1 className="mt-6 max-w-3xl text-4xl font-black leading-tight tracking-tight sm:text-6xl">{course.courseName}</h1>
@@ -1469,8 +1469,8 @@ function CourseDetail({ course, copy, language, t, user, buyBusy, onBuy, isPurch
 function CourseVisual({ course, language = "en", large = false }) {
   const isUpcoming = isCourseUpcoming(course);
   return (
-    <div className={`storefront-course-visual group/visual relative aspect-video overflow-hidden bg-gradient-to-br from-[#dff8ee] via-[#e8f2ff] to-[#fff0e9] dark:from-[#142c3c] dark:via-[#18243a] dark:to-[#2b1e2f] ${large ? "storefront-course-visual-large rounded-[1.75rem] border border-white/15 shadow-2xl" : "border-b border-slate-100 dark:border-slate-700"}`}>
-      {course.imageUrl ? <SafeImage src={mediaUrl(course.imageUrl)} alt={course.courseName} loading={large ? "eager" : "lazy"} decoding="async" className="h-full w-full object-cover object-center transition duration-700" /> : <div className="flex h-full min-h-56 flex-col justify-between p-6 text-[#10243f] dark:text-white">
+    <div className={`storefront-course-visual group/visual relative overflow-hidden bg-gradient-to-br from-[#dff8ee] via-[#e8f2ff] to-[#fff0e9] dark:from-[#142c3c] dark:via-[#18243a] dark:to-[#2b1e2f] ${large ? "storefront-course-visual-large aspect-video rounded-[1.75rem] border border-white/15 shadow-2xl" : "aspect-video border-b border-slate-100 dark:border-slate-700"}`}>
+      {course.imageUrl ? <SafeImage src={mediaUrl(course.imageUrl)} alt={course.courseName} loading={large ? "eager" : "lazy"} decoding="async" className="h-full w-full object-cover object-center transition duration-700 group-hover/visual:scale-[1.02]" /> : <div className="flex h-full min-h-56 flex-col justify-between p-6 text-[#10243f] dark:text-white">
         <span className="text-xs font-black uppercase tracking-[.2em] text-[#f06f5b]">{course.courseCode}</span>
         <div><p className="max-w-xs text-3xl font-black leading-tight">{course.courseName}</p><div className="mt-5 h-2 w-24 rounded-full bg-[#8de4ca]" /></div>
       </div>}
