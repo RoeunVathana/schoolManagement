@@ -665,7 +665,7 @@ export default function Storefront() {
   if (id) {
     return (
       <div ref={storefrontRef} className="storefront min-h-screen bg-[#f6fafc] text-[#10243f] transition-colors dark:bg-[#0b1220] dark:text-slate-100">
-        <Seo title={seoTitle} description={seoDescription} path={`/courses/${id}`} language={language} image={course?.imageUrl ? mediaUrl(course.imageUrl) : undefined} jsonLd={courseSchema} />
+        {(!id || course) && <Seo title={seoTitle} description={seoDescription} path={`/courses/${id}`} language={language} image={course?.imageUrl ? mediaUrl(course.imageUrl) : undefined} jsonLd={courseSchema} />}
         <StorefrontAmbientBackground />
         <StorefrontNav
           copy={copy}
