@@ -628,6 +628,7 @@ export default function Storefront() {
         name: course.courseName,
         description: seoDescription,
         url: `${SITE_URL}/courses/${course.id}`,
+        image: course.imageUrl ? mediaUrl(course.imageUrl) : undefined,
         provider: { "@type": "Organization", name: "CampusFlow LMS", sameAs: SITE_URL },
         inLanguage: ["en", "km"],
         offers: {
@@ -664,7 +665,7 @@ export default function Storefront() {
   if (id) {
     return (
       <div ref={storefrontRef} className="storefront min-h-screen bg-[#f6fafc] text-[#10243f] transition-colors dark:bg-[#0b1220] dark:text-slate-100">
-        <Seo title={seoTitle} description={seoDescription} path={`/courses/${id}`} language={language} jsonLd={courseSchema} />
+        <Seo title={seoTitle} description={seoDescription} path={`/courses/${id}`} language={language} image={course?.imageUrl ? mediaUrl(course.imageUrl) : undefined} jsonLd={courseSchema} />
         <StorefrontAmbientBackground />
         <StorefrontNav
           copy={copy}
@@ -859,13 +860,15 @@ export default function Storefront() {
                 {copy.popularBody}
               </p>
             </div>
-            <label className="storefront-course-search flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-[#132238] md:w-80">
-              <PublicNavIcon name="search" className="text-slate-400" />
+            <label className="storefront-course-search flex min-w-0 items-center gap-3 rounded-[1.15rem] border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-[#132238] md:w-[25rem]">
+              <PublicNavIcon name="search" className="storefront-course-search-icon shrink-0 text-slate-400" />
               <input
+                type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-[#10243f] outline-none placeholder:text-slate-400 dark:text-white"
+                className="storefront-course-search-input min-w-0 flex-1 bg-transparent text-[15px] font-semibold text-[#10243f] placeholder:text-slate-400 dark:text-white"
                 placeholder={copy.search}
+                aria-label={copy.search}
               />
             </label>
             <Link to="/plans" className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#10243f] px-4 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#229ed9] dark:bg-[#229ed9]">{language === 'km' ? 'កន្ត្រក និងគម្រោង' : 'Plans & cart'} →</Link>

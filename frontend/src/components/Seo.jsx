@@ -66,10 +66,13 @@ export default function Seo({
     upsertMeta("og:locale", language === "km" ? "km_KH" : "en_US", "property");
     upsertMeta("og:locale:alternate", language === "km" ? "en_US" : "km_KH", "property");
     upsertMeta("og:image", imageUrl, "property");
+    upsertMeta("og:image:secure_url", imageUrl, "property");
+    upsertMeta("og:image:alt", title, "property");
     upsertMeta("twitter:card", "summary_large_image");
     upsertMeta("twitter:title", title);
     upsertMeta("twitter:description", description);
     upsertMeta("twitter:image", imageUrl);
+    upsertMeta("twitter:image:alt", title);
     upsertCanonical(canonical);
 
     const existingSchema = document.head.querySelector("#seo-jsonld");
