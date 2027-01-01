@@ -10503,3 +10503,37 @@ html::-webkit-scrollbar {
     border-radius: 1.1rem;
   }
 }
+
+/* Keep dashboard screens on the native document scroll path on phones and
+   tablets. Flatten page transforms so mobile browsers can keep swipe momentum. */
+@media (max-width: 1023px) {
+  html:not(.mobile-nav-open),
+  body:not(.mobile-nav-open) {
+    height: auto !important;
+    min-height: 100%;
+    overflow-y: auto !important;
+    overscroll-behavior-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #root,
+  .app-shell:not(.app-shell-chat),
+  .app-shell:not(.app-shell-chat) .app-shell-content,
+  .app-shell:not(.app-shell-chat) .app-main {
+    height: auto !important;
+    max-height: none !important;
+    overflow-y: visible !important;
+  }
+
+  .app-shell:not(.app-shell-chat) .app-main {
+    touch-action: pan-y;
+    perspective: none !important;
+    transform-style: flat !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .app-shell:not(.app-shell-chat) .app-main > * {
+    animation: none !important;
+    transform: none !important;
+  }
+}
