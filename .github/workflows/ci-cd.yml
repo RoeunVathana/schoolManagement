@@ -194,17 +194,29 @@ jobs:
           set -Eeuo pipefail
           cd /opt/campusflow
 
+          # Keep the VPS deployable even when an earlier manual update left
+          # local files behind. Everything is preserved in a timestamped
+          # backup before the repository is reconciled with origin/main.
           if ! git diff --quiet || ! git diff --cached --quiet; then
-            echo "Refusing deployment: /opt/campusflow has tracked code changes." >&2
-            git status --short
-            exit 1
+            backup_dir="backups/predeploy-$(date -u +%Y%m%dT%H%M%SZ)"
+            mkdir -p "$backup_dir"
+            git diff > "$backup_dir/tracked-working-tree.patch"
+            git diff --cached > "$backup_dir/tracked-index.patch"
+            git reset --hard HEAD
+            echo "Backed up tracked VPS changes to $backup_dir."
           fi
 
           unexpected_untracked="$(git ls-files --others --exclude-standard | grep -Ev '^(docker-compose\.vps\.yml|\.env\.backup-[0-9]+|backend/\.env\.backup-[0-9]+|frontend/\.env\.production\.backup-[0-9]+|backups/)' || true)"
           if [ -n "$unexpected_untracked" ]; then
-            echo "Refusing deployment: unexpected untracked files exist on /opt/campusflow." >&2
-            printf '%s\n' "$unexpected_untracked"
-            exit 1
+            backup_dir="${backup_dir:-backups/predeploy-$(date -u +%Y%m%dT%H%M%SZ)}"
+            mkdir -p "$backup_dir"
+            printf '%s\n' "$unexpected_untracked" > "$backup_dir/untracked-files.txt"
+            while IFS= read -r path; do
+              [ -n "$path" ] || continue
+              mkdir -p "$backup_dir/$(dirname "$path")"
+              mv -- "$path" "$backup_dir/$path"
+            done <<< "$unexpected_untracked"
+            echo "Moved unexpected VPS files into $backup_dir."
           fi
 
           git fetch --prune origin main
