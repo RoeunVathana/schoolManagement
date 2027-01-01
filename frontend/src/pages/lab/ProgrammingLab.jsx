@@ -290,12 +290,40 @@ export default function ProgrammingLab() {
   const [suggestions, setSuggestions] = useState([]);
   const [activeSuggestion, setActiveSuggestion] = useState(0);
   const rootRef = useRef(null);
+  const labHeaderRef = useRef(null);
+  const techbarShellRef = useRef(null);
   const highlightRef = useRef(null);
   const editorRef = useRef(null);
   const techbarRef = useRef(null);
   const resizingRef = useRef(false);
 
   const selected = useMemo(() => LABS.find((item) => item.id === selectedId) || LABS[0], [selectedId]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    const header = labHeaderRef.current;
+    const techbar = techbarShellRef.current;
+    if (!root || !header || !techbar) return undefined;
+
+    const updateChromeHeight = () => {
+      const headerHeight = Math.ceil(header.getBoundingClientRect().height);
+      const techbarHeight = Math.ceil(techbar.getBoundingClientRect().height);
+      root.style.setProperty("--lab-header-height", `${headerHeight}px`);
+      root.style.setProperty("--lab-techbar-height", `${techbarHeight}px`);
+      root.style.setProperty("--lab-chrome-height", `${headerHeight + techbarHeight}px`);
+    };
+
+    updateChromeHeight();
+    window.addEventListener("resize", updateChromeHeight);
+    if (typeof ResizeObserver === "undefined") return () => window.removeEventListener("resize", updateChromeHeight);
+    const observer = new ResizeObserver(updateChromeHeight);
+    observer.observe(header);
+    observer.observe(techbar);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateChromeHeight);
+    };
+  }, []);
 
   useEffect(() => {
     const stored = getStoredCode(selected.id, selected.starter);
@@ -509,7 +537,7 @@ export default function ProgrammingLab() {
 
   return (
     <div ref={rootRef} className={`programming-lab ${isFullscreen ? "is-fullscreen" : ""}`}>
-      <header className="lab-header">
+      <header ref={labHeaderRef} className="lab-header">
         <button className={`lab-icon-button lab-menu-button ${sidebarOpen ? "is-open" : ""}`} type="button" onClick={() => setSidebarOpen((open) => !open)} aria-expanded={sidebarOpen} aria-controls="lab-sidebar" aria-label={sidebarOpen ? "Close programming labs" : "Open programming labs"}>☰</button>
         <Link className="lab-brand" to="/">
           <span className="lab-brand-mark"><BrandLogo alt="" /></span>
@@ -546,7 +574,7 @@ export default function ProgrammingLab() {
         </div>
       </header>
 
-      <div className="lab-techbar" aria-label="Programming subjects">
+      <div ref={techbarShellRef} className="lab-techbar" aria-label="Programming subjects">
         <button type="button" onClick={() => moveTechbar(-1)} className="lab-tech-arrow" aria-label="Show previous programming languages">‹</button>
         <div ref={techbarRef} className="lab-techbar-track">
           {LABS.map((lab) => <button type="button" className={lab.id === selected.id ? "is-active" : ""} key={lab.id} onClick={() => selectLab(lab.id)}><LabLogo lab={lab} />{lab.label}</button>)}
