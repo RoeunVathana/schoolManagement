@@ -199,6 +199,8 @@ const copyByLanguage = {
     teacherFallback: "CampusFlow teacher",
     assignmentFallback: "Practice with a guided task and receive teacher feedback.",
     schedulePending: "Schedule will be shared after enrollment.",
+    schedulePreviewTitle: "See your class hours before you enroll",
+    schedulePreviewHint: "Review each day and time before choosing a payment plan.",
     paymentMethods: "KHQR · Bakong · ABA supported",
     loading: "Loading courses...",
     loadError: "We could not load the course information.",
@@ -276,6 +278,8 @@ const copyByLanguage = {
     teacherFallback: "គ្រូ CampusFlow",
     assignmentFallback: "អនុវត្តតាមកិច្ចការដែលមានការណែនាំ និងទទួលមតិយោបល់ពីគ្រូ។",
     schedulePending: "កាលវិភាគនឹងត្រូវចែករំលែកបន្ទាប់ពីចុះឈ្មោះ។",
+    schedulePreviewTitle: "មើលម៉ោងរៀនមុនពេលចុះឈ្មោះ",
+    schedulePreviewHint: "ពិនិត្យថ្ងៃ និងម៉ោងនីមួយៗ មុនពេលជ្រើសរើសផែនការបង់ប្រាក់។",
     paymentMethods: "គាំទ្រ KHQR · Bakong · ABA",
     loading: "កំពុងផ្ទុកវគ្គសិក្សា...",
     loadError: "មិនអាចផ្ទុកព័ត៌មានវគ្គសិក្សាបានទេ។",
@@ -1349,7 +1353,7 @@ function CourseDetail({ course, copy, language, t, user, buyBusy, onBuy, isPurch
              <InfoCard label={language === "km" ? "កម្រិត" : "Level"} value={course.level || (language === "km" ? "កម្រិតដំបូង" : "Beginner")} />
              <InfoCard label={language === "km" ? "រយៈពេល" : "Duration"} value={course.durationWeeks ? `${course.durationWeeks} ${language === "km" ? "សប្ដាហ៍" : "weeks"}` : "-"} />
             <InfoCard label={t("coursePeriodLabel")} value={`${formatDate(course.startDate, language)} – ${formatDate(course.endDate, language)}`} />
-            <InfoCard label={copy.courseSchedule} value={canViewLearningContent ? `${course.schedules?.length || 0} ${copy.sessions}` : t("courseContentLocked")} />
+            <InfoCard label={copy.courseSchedule} value={`${course.schedules?.length || 0} ${copy.sessions}`} />
           </div>
            {courseTags(course).length > 0 && <div className="mt-5 flex flex-wrap gap-2">{courseTags(course).map((tag) => <span key={tag} className="rounded-full border border-[#8de4ca]/60 bg-[#effcf7] px-3 py-1.5 text-xs font-bold text-[#17624e] dark:border-[#2f8b78] dark:bg-[#122e35] dark:text-[#a5f1dc]">✓ {tag}</span>)}</div>}
            <section className="relative mt-10 overflow-hidden rounded-[2rem] border border-[#8de4ca]/20 bg-gradient-to-br from-[#10243f] via-[#12304f] to-[#0d1e36] p-6 text-white shadow-xl shadow-[#10243f]/15 sm:p-7">
@@ -1385,17 +1389,7 @@ function CourseDetail({ course, copy, language, t, user, buyBusy, onBuy, isPurch
               )) : <p className="rounded-2xl border border-dashed border-slate-300 p-5 text-sm text-slate-500">{t("courseInformation")}</p>}
             </div>
           </section>
-          <section className="mt-12">
-            <p className="text-xs font-extrabold uppercase tracking-[.22em] text-[#f06f5b]">{copy.courseSchedule}</p>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {course.schedules?.length ? course.schedules.map((schedule) => (
-                <div key={schedule.id} className="rounded-2xl bg-[#10243f] p-4 text-white">
-                  <p className="text-sm font-black">{schedule.dayOfWeek}</p>
-                  <p className="mt-2 text-sm text-white/70">{schedule.startTime} – {schedule.endTime}{schedule.room ? ` · ${schedule.room}` : ""}</p>
-                </div>
-              )) : <p className="text-sm text-slate-500">{copy.schedulePending}</p>}
-            </div>
-          </section>
+          <CourseSchedule course={course} copy={copy} />
           <section id="materials" className="mt-12 scroll-mt-24">
             <p className="text-xs font-extrabold uppercase tracking-[.22em] text-[#f06f5b]">{t("courseMaterials")}</p>
             <h2 className="mt-3 text-3xl font-black tracking-tight dark:text-white">{t("courseMaterials")}</h2>
@@ -1418,6 +1412,8 @@ function CourseDetail({ course, copy, language, t, user, buyBusy, onBuy, isPurch
             </div>
           </section>
           </> : (
+            <>
+             <CourseSchedule course={course} copy={copy} preview />
              <section className="relative mt-12 overflow-hidden rounded-[2rem] border border-[#8de4ca]/30 bg-gradient-to-br from-[#10243f] via-[#143b59] to-[#0b2139] p-6 text-white shadow-xl shadow-[#10243f]/20 sm:p-8">
               <div className="pointer-events-none absolute -bottom-24 -right-16 h-56 w-56 rounded-full border-[28px] border-[#8de4ca]/10" />
               <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-center">
@@ -1438,6 +1434,7 @@ function CourseDetail({ course, copy, language, t, user, buyBusy, onBuy, isPurch
                 </div>
               </div>
             </section>
+            </>
           )}
         </div>
         <aside className="lg:sticky lg:top-24 lg:self-start">
@@ -1483,6 +1480,19 @@ function CourseVisual({ course, language = "en", large = false }) {
       <span className="absolute bottom-4 left-4 rounded-full border border-white/25 bg-[#10243f]/75 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[.16em] text-white shadow-lg backdrop-blur-sm">{course.courseCode}</span>
     </div>
   );
+}
+
+function CourseSchedule({ course, copy, preview = false }) {
+  return <section className="mt-12 rounded-[1.7rem] border border-[#8de4ca]/25 bg-gradient-to-br from-[#10243f] via-[#12304f] to-[#0d1e36] p-5 text-white shadow-lg shadow-[#10243f]/10 sm:p-6">
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div><p className="text-xs font-extrabold uppercase tracking-[.22em] text-[#a5f1dc]">{copy.courseSchedule}</p><h2 className="mt-2 text-2xl font-black tracking-tight">{preview ? copy.schedulePreviewTitle : copy.courseSchedule}</h2></div>
+      {course.schedules?.length > 0 && <span className="rounded-full border border-white/15 bg-white/[.08] px-3 py-1.5 text-[11px] font-extrabold text-white/75">{course.schedules.length} {copy.sessions}</span>}
+    </div>
+    <div className="mt-5 grid gap-3 sm:grid-cols-2">
+      {course.schedules?.length ? course.schedules.map((schedule) => <div key={schedule.id} className="rounded-2xl border border-white/10 bg-white/[.08] p-4 transition hover:border-[#8de4ca]/50 hover:bg-white/[.12]"><div className="flex items-center justify-between gap-3"><p className="text-sm font-black">{schedule.dayOfWeek}</p><span className="rounded-full bg-[#8de4ca]/15 px-2.5 py-1 text-[11px] font-extrabold text-[#a5f1dc]">{schedule.startTime} – {schedule.endTime}</span></div>{schedule.room && <p className="mt-2 text-xs font-semibold text-white/60">{schedule.room}</p>}</div>) : <p className="rounded-2xl border border-dashed border-white/15 bg-white/[.05] p-4 text-sm text-white/60">{copy.schedulePending}</p>}
+    </div>
+    {preview && <p className="mt-4 text-xs font-semibold leading-5 text-white/60">{copy.schedulePreviewHint}</p>}
+  </section>;
 }
 
 function InfoCard({ label, value }) {

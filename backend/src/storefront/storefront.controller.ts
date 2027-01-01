@@ -120,6 +120,7 @@ export class StorefrontController {
           monthlyPaymentEnabled: true,
           monthlyPrice: true,
           teacher: { select: { specialization: true, user: { select: { fullName: true, email: true, profileImageUrl: true } } } },
+          schedules: { select: { id: true, dayOfWeek: true, startTime: true, endTime: true, room: true }, orderBy: { dayOfWeek: 'asc' } },
           _count: { select: { enrollments: { where: { status: 'ACTIVE' } } } },
         },
       });
