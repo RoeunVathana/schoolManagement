@@ -42,6 +42,8 @@ const isFutureCourse = (course) => {
 };
 
 const discountedPrice = (course) => (Number(course.price || 0) * (1 - Number(course.discountPercent || 0) / 100)).toFixed(2);
+const scheduleDayLabels = { MONDAY: 'Mon', TUESDAY: 'Tue', WEDNESDAY: 'Wed', THURSDAY: 'Thu', FRIDAY: 'Fri', SATURDAY: 'Sat', SUNDAY: 'Sun' };
+const scheduleDayLabel = (day) => scheduleDayLabels[String(day || '').toUpperCase()] || day || '—';
 
 function Field({ label, hint, children, className = '' }) {
   return <label className={`block text-sm font-semibold text-slate-700 dark:text-slate-200 ${className}`}><span>{label}</span>{children}{hint && <span className="mt-1 block text-xs font-normal text-slate-400">{hint}</span>}</label>;
@@ -111,6 +113,7 @@ function CourseCard({ course, language, t, openEdit, remove }) {
         <div><span className="block text-[10px] font-extrabold uppercase tracking-[.12em] text-slate-400">{t('coursePrice')}</span><span className="mt-1 block text-base font-black text-ink dark:text-white">{price} {course.currency || 'USD'}</span>{hasDiscount && <span className="text-[11px] font-semibold text-slate-400 line-through">{Number(course.price || 0).toFixed(2)} {course.currency || 'USD'}</span>}</div>
         <div className="text-right"><span className="block text-[10px] font-extrabold uppercase tracking-[.12em] text-slate-400">{t('starts')}</span><span className="mt-1 block text-sm font-bold text-slate-700 dark:text-slate-200">{startDate}</span></div>
       </div>
+      {course.schedules?.length > 0 && <div className="mt-4 rounded-2xl border border-[#d8eee7] bg-[#f4fcf9] px-3.5 py-3 dark:border-[#285c59] dark:bg-[#102e35]/70"><div className="flex items-center gap-2"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#dff8ee] text-sm text-[#17624e] dark:bg-[#173f42] dark:text-[#a5f1dc]" aria-hidden="true">◷</span><div className="min-w-0"><p className="text-[10px] font-extrabold uppercase tracking-[.14em] text-[#17624e] dark:text-[#a5f1dc]">{t('classSchedules')}</p><p className="mt-1 truncate text-xs font-bold text-[#1c4e6b] dark:text-slate-100">{course.schedules.slice(0, 2).map((schedule) => `${scheduleDayLabel(schedule.dayOfWeek)} · ${schedule.startTime}–${schedule.endTime}`).join('  •  ')}</p></div><span className="ml-auto shrink-0 rounded-full bg-white px-2 py-1 text-[10px] font-black text-[#17624e] dark:bg-slate-900 dark:text-[#a5f1dc]">{course.schedules.length}</span></div></div>}
       <div className="mt-auto grid gap-2 pt-5 sm:grid-cols-[1fr_auto]">
         <button type="button" onClick={() => openEdit(course)} className="inline-flex items-center justify-center rounded-xl bg-[#64748b] px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#52657d]">{t('editCourse')}</button>
         <div className="grid grid-cols-2 gap-2 sm:flex">

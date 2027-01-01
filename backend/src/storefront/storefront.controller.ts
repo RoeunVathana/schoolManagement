@@ -81,6 +81,7 @@ export class StorefrontController {
           paymentEnabled: true,
           monthlyPaymentEnabled: true,
           monthlyPrice: true,
+          schedules: { select: { id: true, dayOfWeek: true, startTime: true, endTime: true, room: true }, orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }] },
           teacher: { select: { specialization: true, user: { select: { fullName: true, profileImageUrl: true } } } },
           _count: { select: { enrollments: { where: { status: 'ACTIVE' } }, assignments: true, exams: true, materials: true } },
         },

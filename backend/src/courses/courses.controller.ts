@@ -156,7 +156,7 @@ export class CoursesController {
     }
     if (isLearnerRole(user.role)) where.status = CourseStatus.ACTIVE;
     const [data, total] = await Promise.all([
-      this.prisma.course.findMany({ where, skip, take: limit, include: { teacher: { include: { user: { select: { fullName: true } } } }, _count: { select: { enrollments: true, assignments: true } } }, orderBy: { createdAt: 'desc' } }),
+      this.prisma.course.findMany({ where, skip, take: limit, include: { teacher: { include: { user: { select: { fullName: true } } } }, schedules: { select: { id: true, dayOfWeek: true, startTime: true, endTime: true, room: true }, orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }] }, _count: { select: { enrollments: true, assignments: true } } }, orderBy: { createdAt: 'desc' } }),
       this.prisma.course.count({ where }),
     ]);
     const settings = user.role === Role.ADMIN ? await this.prisma.telegramSetting.findMany({

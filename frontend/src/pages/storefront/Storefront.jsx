@@ -42,6 +42,18 @@ const courseTags = (course) => String(course?.tags || "")
   .filter(Boolean)
   .slice(0, 5);
 
+const scheduleDayLabels = {
+  MONDAY: { en: "Monday", km: "ចន្ទ" },
+  TUESDAY: { en: "Tuesday", km: "អង្គារ" },
+  WEDNESDAY: { en: "Wednesday", km: "ពុធ" },
+  THURSDAY: { en: "Thursday", km: "ព្រហស្បតិ៍" },
+  FRIDAY: { en: "Friday", km: "សុក្រ" },
+  SATURDAY: { en: "Saturday", km: "សៅរ៍" },
+  SUNDAY: { en: "Sunday", km: "អាទិត្យ" },
+};
+
+const scheduleDayLabel = (day, language) => scheduleDayLabels[String(day || "").toUpperCase()]?.[language === "km" ? "km" : "en"] || day || "—";
+
 const SAVED_COURSES_KEY = "campusflow:saved-course-ids";
 const COMPARED_COURSES_KEY = "campusflow:compared-course-ids";
 const readCourseIds = (key, limit) => {
@@ -1281,6 +1293,7 @@ function CourseCard({ course, copy, language, t, user, buyBusy, onBuy, isPurchas
           <h3 className="mt-4 line-clamp-2 text-xl font-black tracking-tight text-[#10243f] dark:text-white">{course.courseName}</h3>
           <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-500 dark:text-slate-300">{course.description || t("courseInformation")}</p>
           {tags.length > 0 && <div className="mt-4 flex flex-wrap gap-1.5">{tags.map((tag) => <span key={tag} className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300">✓ {tag}</span>)}</div>}
+          {course.schedules?.length > 0 && <div className="mt-4 rounded-2xl border border-[#d8eee7] bg-[#f4fcf9] px-3.5 py-3 dark:border-[#285c59] dark:bg-[#102e35]/70"><div className="flex items-center gap-2"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#dff8ee] text-sm text-[#17624e] dark:bg-[#173f42] dark:text-[#a5f1dc]" aria-hidden="true">◷</span><div className="min-w-0"><p className="text-[10px] font-extrabold uppercase tracking-[.14em] text-[#17624e] dark:text-[#a5f1dc]">{copy.courseSchedule}</p><p className="mt-1 truncate text-xs font-bold text-[#1c4e6b] dark:text-slate-100">{course.schedules.slice(0, 2).map((schedule) => `${scheduleDayLabel(schedule.dayOfWeek, language)} · ${schedule.startTime}–${schedule.endTime}`).join("  •  ")}</p></div><span className="ml-auto shrink-0 rounded-full bg-white px-2 py-1 text-[10px] font-black text-[#17624e] dark:bg-slate-900 dark:text-[#a5f1dc]">{course.schedules.length}</span></div></div>}
         </div>
       </Link>
       <div className="storefront-course-collection-actions">
