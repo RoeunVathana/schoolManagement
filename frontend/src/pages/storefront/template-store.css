@@ -1,4 +1,5 @@
 .template-store {
+  --template-store-header-space: 4.9rem;
   --template-ink: #132742;
   --template-muted: #71849e;
   --template-line: rgba(157, 184, 215, .25);
@@ -7,6 +8,7 @@
   --template-mint: #8de4ca;
   --template-blue: #229ed9;
   min-height: 100vh;
+  padding-top: var(--template-store-header-space);
   color: var(--template-ink);
   background:
     radial-gradient(circle at 78% 1%, rgba(117, 215, 193, .2), transparent 27rem),
@@ -14,11 +16,14 @@
     #f6fafe;
 }
 
+.template-store.template-dashboard-mode { padding-top: 0; }
+
 .template-store-header {
-  position: sticky;
-  top: 0;
-  z-index: 30;
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
   display: flex;
+  width: 100%;
   min-height: 4.6rem;
   align-items: center;
   justify-content: space-between;
@@ -217,10 +222,12 @@
 .template-empty-orb { display: grid; width: 3rem; height: 3rem; place-items: center; border-radius: 1rem; color: #176b79; background: #dffbf2; font-size: 1.4rem; }
 .template-loader { width: 2rem; height: 2rem; border: 3px solid #d4eaf3; border-top-color: #229ed9; border-radius: 50%; animation: template-spin .8s linear infinite; }
 @keyframes template-spin { to { transform: rotate(360deg); } }
-.template-store-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.3rem clamp(1rem, 4vw, 4.5rem); border-top: 1px solid rgba(148, 180, 207, .24); color: #7890a7; background: rgba(242, 248, 253, .8); font-size: .78rem; font-weight: 800; }
-.template-store-footer img { width: 1.9rem; height: 1.9rem; border-radius: .55rem; }
-.template-store-footer strong { color: #173653; font-size: .95rem; }
-.template-store-footer a:last-child { color: #17648a; }
+.template-store-footer { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); min-height: 4.25rem; align-items: center; gap: 1rem; padding: .65rem clamp(1rem, 4vw, 4.5rem); border-top: 1px solid rgba(148, 180, 207, .2); color: #a9bbce; background: #071426; font-size: .78rem; font-weight: 800; }
+.template-store-footer a:first-child { justify-self: start; }
+.template-store-footer img { width: 2.35rem; height: 2.35rem; padding: .12rem; border: 1px solid rgba(141, 228, 202, .65); border-radius: .65rem; background: #f7fbff; }
+.template-store-footer strong { color: #f4f8fc; font-size: 1rem; letter-spacing: -.03em; }
+.template-store-footer > span { color: #9db1c6; text-align: center; }
+.template-store-footer a:last-child { justify-self: end; color: #1685ad; }
 
 .dark .template-store { --template-ink: #edf8ff; --template-muted: #9bb0c5; --template-line: rgba(161, 193, 218, .25); --template-card: rgba(16, 35, 59, .88); background: radial-gradient(circle at 78% 1%, rgba(42, 125, 133, .25), transparent 27rem), radial-gradient(circle at 5% 20%, rgba(34, 158, 217, .14), transparent 25rem), #071426; }
 .dark .template-store-header { border-color: rgba(144, 180, 211, .18); background: rgba(7, 20, 38, .82); }
@@ -248,6 +255,7 @@
 .dark .template-dashboard-mode { border-color: rgba(145, 181, 211, .18); }
 
 @media (max-width: 1080px) {
+  .template-store:not(.template-dashboard-mode) { --template-store-header-space: 7.25rem; }
   .template-store-brand { min-width: auto; }
   .template-store-header { flex-wrap: wrap; }
   .template-store-nav { order: 3; flex: 1 0 100%; max-width: 100%; overflow-x: auto; padding-top: .2rem; scrollbar-width: none; }
@@ -277,7 +285,9 @@
   .template-form-wide { grid-column: auto; }
   .template-form-actions { justify-content: stretch; }
   .template-form-actions > * { flex: 1; }
-  .template-store-footer { flex-wrap: wrap; }
+  .template-store-footer { grid-template-columns: minmax(0, 1fr) auto; row-gap: .55rem; }
+  .template-store-footer > span { grid-column: 1 / -1; grid-row: 2; text-align: left; }
+  .template-store-footer a:last-child { grid-column: 2; grid-row: 1; }
   .template-dashboard-heading { align-items: stretch; flex-direction: column; }
   .template-dashboard-heading-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .template-dashboard-heading-actions > * { width: 100%; }
